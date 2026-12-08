@@ -1,6 +1,11 @@
 # Handoff: NLE Schedule, phases 1–2 built (2026-12-08)
 
-Repo: `salvocanna/nle-schedule` (local until pushed). Plan: `docs/SCHEDULE_PLAN.md`.
+Repo: https://github.com/salvocanna/nle-schedule (public). Release `v0.1.0` = `7d2aa86`. Plan: `docs/SCHEDULE_PLAN.md`.
+
+## Status (2026-12-08 22:30 UTC)
+- Marketplace: added as repo id `1489100596`, `v0.1.0` downloaded to `/config/custom_components/nle_schedule`. patricktr (`1114674397`, v1.3.0) untouched.
+- `homeassistant.check_config` passed.
+- **Pending:** an HA restart (blocked for the agent; the user does it), then the user adds the integration and enters a key. Next steps 3–6 below.
 
 ## Hard rules
 - Never read, print or log any NLE API key. Keys live only in config entries.
@@ -42,17 +47,18 @@ Re-run: see README → Development.
 3. **Format**: the hosted GET returns days as keyed objects, as the docs say. Lists are also accepted.
 
 ## Next steps
-1. Push to `salvocanna/nle-schedule` (user creates the empty repo). Create release `v0.1.0`; the Marketplace lists only releases.
-2. Marketplace: `add_repository salvocanna/nle-schedule`, then `download v0.1.0`. Restart HA (user approval).
+1. ~~Push and create release v0.1.0~~ done.
+2. ~~Marketplace add + download~~ done. Restart HA: **user**.
 3. The user adds the "NLE Schedule" integration and pastes a key (ideally read-only). The agent never handles the key.
 4. Live proof:
    - `nle_schedule.preview_set_schedule` with no args → `identical: true`, `sent: false`;
    - `get_schedule.schedule_sha256 == preview.would_send_sha256`.
-5. Day check:
+5. Side by side: when the thermostat moves to a scheduled setpoint, `climate.living_room_nest` (patricktr) and `sensor.*_scheduled_target` (ours) should agree. Compare with the history tools.
+6. Day check:
    - while no override is active, `sensor.*_scheduled_target` should equal the target of `climate.living_room_nest`;
    - if it doesn't, set `week_start: sunday` and re-check;
    - confirm again at the next scheduled change;
    - record the answer in the plan and the README.
-6. Then: a week-grid card (JavaScript shipped inside this integration), then the phase 3 design review.
+7. Then: a week-grid card (JavaScript shipped inside this integration), then the phase 3 design review.
 
 Live facts (2026-12-08): device `7a9ee8d4-3031-4460-9c84-8c0735a9ab8f`, `climate.living_room_nest`, heat only, target 19.5 °C.
