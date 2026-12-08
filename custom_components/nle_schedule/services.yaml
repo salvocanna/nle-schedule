@@ -1,0 +1,18 @@
+get_schedule:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: nle_schedule
+preview_set_schedule:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: nle_schedule
+    schedule:
+      required: false
+      selector:
+        object:

@@ -1,0 +1,13 @@
+{
+  "domain": "nle_schedule",
+  "name": "NLE Schedule",
+  "codeowners": ["@salvocanna"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/salvocanna/ha-nle-schedule",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/salvocanna/ha-nle-schedule/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,92 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "NLE API key",
+        "description": "Key for the hosted No Longer Evil API. A read-only key is enough; this integration never writes.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "device": {
+        "title": "Thermostat",
+        "data": {
+          "device_id": "Thermostat"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New NLE API key",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The API key was rejected.",
+      "cannot_connect": "Could not reach the NLE API.",
+      "no_devices": "This key sees no thermostats.",
+      "device_missing": "This key cannot see the configured thermostat."
+    },
+    "abort": {
+      "already_configured": "This thermostat is already set up.",
+      "reauth_successful": "Key updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Schedule options",
+        "data": {
+          "week_start": "Day \"0\" in the schedule is"
+        },
+        "data_description": {
+          "week_start": "NLE's docs disagree. Check it against the thermostat before relying on the calendar."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "schedule": {
+        "name": "Schedule"
+      },
+      "scheduled_target": {
+        "name": "Scheduled target"
+      },
+      "next_change": {
+        "name": "Next schedule change"
+      }
+    },
+    "calendar": {
+      "schedule": {
+        "name": "Schedule"
+      }
+    }
+  },
+  "services": {
+    "get_schedule": {
+      "name": "Get schedule",
+      "description": "Read the thermostat's weekly schedule from the NLE API. Read-only.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Thermostat",
+          "description": "Optional when only one is set up."
+        }
+      }
+    },
+    "preview_set_schedule": {
+      "name": "Preview schedule write",
+      "description": "Show the exact body a schedule write would send and how it differs from the current schedule. Sends nothing.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Thermostat",
+          "description": "Optional when only one is set up."
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "Schedule to preview. Defaults to the current one, unchanged."
+        }
+      }
+    }
+  }
+}
