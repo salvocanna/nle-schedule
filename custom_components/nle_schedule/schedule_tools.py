@@ -138,8 +138,17 @@ def weekly_setpoints(schedule: dict[str, Any], week_start: str) -> list[dict[str
     return sorted(points, key=lambda p: p["offset"])
 
 
+def display_temp(value: float) -> float:
+    """Round to the 0.5 °C step the thermostat (and HA climate entity) shows.
+
+    Round-half-to-even, which matched the device on live data (20.75 -> 21,
+    19.25 -> 19). The raw value is still exposed wherever exactness matters.
+    """
+    return round(value * 2) / 2
+
+
 def describe(point: dict[str, Any]) -> str:
-    """Short human label, e.g. '19.5 °C' or '18–24 °C'."""
+    """Short human label at display precision, e.g. '19.5 °C' or '18–24 °C'."""
     if point.get("type") == "RANGE":
-        return f"{point['temp_min']:g}–{point['temp_max']:g} °C"
-    return f"{point['temp']:g} °C"
+        return f"{display_temp(point['temp_min']):g}–{display_temp(point['temp_max']):g} °C"
+    return f"{display_temp(point['temp']):g} °C"

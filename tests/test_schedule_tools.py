@@ -38,3 +38,12 @@ def test_continuations_skipped_and_lists_accepted():
     assert [(p["offset"], p["temp"]) for p in points] == [(25200, 21.0), (79200, 17), (86400 + 23400, 20.0)]
     as_lists = {"days": {"0": [{"time": 3600, "type": "HEAT", "temp": 18}]}}
     assert weekly_setpoints(as_lists, "monday")[0]["offset"] == 3600
+
+
+def test_labels_use_device_display_precision():
+    # Live data 2026-12-08: device showed 19 for 18.89972, 21 for 20.75, 19 for 19.25.
+    from custom_components.nle_schedule.schedule_tools import describe, display_temp
+
+    assert [display_temp(t) for t in (18.89972, 20.75, 19.25, 22.40625, 21.83307)] == [19, 21, 19, 22.5, 22]
+    assert describe({"type": "HEAT", "temp": 18.89972}) == "19 °C"
+    assert describe({"type": "RANGE", "temp_min": 18.2, "temp_max": 23.9}) == "18–24 °C"

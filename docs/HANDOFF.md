@@ -1,11 +1,12 @@
-# Handoff: NLE Schedule, phases 1–2 built (2026-12-08)
+# Handoff: NLE Schedule, phases 1–2 built and live-verified (2026-12-08)
 
 Repo: https://github.com/salvocanna/nle-schedule (public). Release `v0.1.0` = `7d2aa86`. Plan: `docs/SCHEDULE_PLAN.md`.
 
-## Status (2026-12-08 22:30 UTC)
-- Marketplace: added as repo id `1489100596`, `v0.1.0` downloaded to `/config/custom_components/nle_schedule`. patricktr (`1114674397`, v1.3.0) untouched.
-- `homeassistant.check_config` passed.
-- **Pending:** an HA restart (blocked for the agent; the user does it), then the user adds the integration and enters a key. Next steps 3–6 below.
+## Status (2026-12-08 22:50 UTC)
+- Installed via Marketplace (repo id `1489100596`, v0.1.0), HA restarted, config entry `nle_schedule:3165` ("LivingRoom") **loaded**. patricktr (`1114674397`, v1.3.0) untouched.
+- **The user configured a READ-WRITE key.** The integration is still GET-only, so nothing can write. Phase 3 has no extra barrier from the key scope: be deliberate.
+- Live entities: `sensor.living_room_thermostat_schedule_{schedule,scheduled_target,next_schedule_change}`, `calendar.living_room_thermostat_schedule_schedule`.
+- Steps 3–6 are done (see "Verified live"). Next: step 7.
 
 ## Hard rules
 - Never read, print or log any NLE API key. Keys live only in config entries.
@@ -27,7 +28,7 @@ Repo: https://github.com/salvocanna/nle-schedule (public). Release `v0.1.0` = `7
 - **services.py**: `get_schedule` and `preview_set_schedule`, both response-only and read-only.
 
 ## Verified (offline only)
-- `pytest -q` → **15 passed**. The tests run in HA's real test harness (HA 2026.2.3, Python 3.13), with the NLE HTTP API mocked in its documented shape and the clock frozen at Mon 2026-12-07 10:40 Europe/London. They cover:
+- `pytest -q` → **16 passed**. The tests run in HA's real test harness (HA 2026.2.3, Python 3.13), with the NLE HTTP API mocked in its documented shape and the clock frozen at Mon 2026-12-07 10:40 Europe/London. They cover:
   - config flow: success, bad key, no devices; unique_id is not derived from the key;
   - entity states;
   - the week_start option shifting days;
@@ -41,10 +42,23 @@ Repo: https://github.com/salvocanna/nle-schedule (public). Release `v0.1.0` = `7
 
 Re-run: see README → Development.
 
-## Assumptions to verify live
-1. **Day "0"**: Monday (default) or Sunday. The docs conflict.
-2. **Schedule times** are local wall-clock time in the HA time zone (Europe/London).
-3. **Format**: the hosted GET returns days as keyed objects, as the docs say. Lists are also accepted.
+## Verified live (2026-12-08 ~22:46 UTC)
+Re-verify with the same calls; they are all read-only.
+1. **Round trip:** `nle_schedule.preview_set_schedule` with no args → `identical: true`, `differences: []`, `sent: false`. `get_schedule.schedule_sha256` = `preview.would_send_sha256` = `current_sha256` = `b459c03c…0661` (8,356 bytes). The hash changes if the schedule is edited, so compare the two calls with each other, not with this value.
+2. **Day "0" = Monday.**
+   - Every target change of `climate.living_room_nest` on Mon 7 and Tue 8 Dec matches the Monday-start mapping at the scheduled time:
+     - Tue: 05:45 →22.5, 07:45 →21.5, 08:45 →21, 09:45 →19.5, 17:45 →22, 22:00 →19;
+     - Mon: 13:45, 16:45, 18:15, 21:15, 22:45.
+   - A Sunday start mismatches every one.
+   - NLE's own dashboard also lists rows Monday→Sunday from `days` "0"→"6".
+   - Two 16:0x→17:45 deviations (target 21) were manual overrides that ended at the next setpoint, which is normal Nest behaviour.
+3. **Times** are local wall-clock seconds from midnight (Europe/London; currently GMT, so not yet proven across DST).
+4. **Format:** days are keyed objects (`{"0": {"0": {...}}}`), with `entry_type` `continuation` at time 0 on every day = the previous day's last setpoint (it wraps Sun→Mon). Each entry: `temp`, `time`, `type`, `entry_type`, `touched_at`, `touched_by`, `touched_tzo`. Temps are raw floats (e.g. 18.89972).
+5. **Display rounding:** the device and the climate entity show the setpoint rounded to 0.5 °C, half-to-even (20.75→21, 19.25→19, 19.66→19.5). Labels now use that (`display_temp`); the sensor state keeps the raw value. NLE's web dashboard rounds to whole degrees instead.
+
+## Still unverified
+- DST behaviour (next change: 2027-03-28).
+- `touched_by` meanings: values seen are 1, 2 and 6. NLE's web editor writes 1; dial edits look like 2.
 
 ## Next steps
 1. ~~Push and create release v0.1.0~~ done.
@@ -59,6 +73,6 @@ Re-run: see README → Development.
    - if it doesn't, set `week_start: sunday` and re-check;
    - confirm again at the next scheduled change;
    - record the answer in the plan and the README.
-7. Then: a week-grid card (JavaScript shipped inside this integration), then the phase 3 design review.
+7. Then: a week-grid card (JavaScript shipped inside this integration), then the phase 3 design review. See `docs/NLE_WEB_EDITOR_NOTES.md` for how NLE's own editor writes.
 
 Live facts (2026-12-08): device `7a9ee8d4-3031-4460-9c84-8c0735a9ab8f`, `climate.living_room_nest`, heat only, target 19.5 °C.

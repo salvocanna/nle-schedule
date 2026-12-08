@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_WEEK_START, DOMAIN
 from .coordinator import NLEScheduleCoordinator
-from .schedule_tools import WEEK_START_MONDAY, sha256_json
+from .schedule_tools import WEEK_START_MONDAY, display_temp, sha256_json
 from .timeline import Period, periods
 
 
@@ -88,6 +88,7 @@ class ScheduledTargetSensor(_Base):
 
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_suggested_display_precision = 1
 
     def __init__(self, coordinator: NLEScheduleCoordinator) -> None:
         super().__init__(coordinator, "scheduled_target")
@@ -106,6 +107,7 @@ class ScheduledTargetSensor(_Base):
             "since": current.start.isoformat(),
             "until": current.end.isoformat(),
             "label": current.label,
+            "display_temp": display_temp(current.point["temp"]) if "temp" in current.point else None,
             "type": current.point.get("type"),
             "temp_min": current.point.get("temp_min"),
             "temp_max": current.point.get("temp_max"),

@@ -14,7 +14,7 @@ Sources: NLE docs (`api-reference/v1/schedule`, `nest-protocol/bucket-schedule`)
   - the dial is being edited at that moment;
   - the push's timestamp is older than the device's copy;
   - a second push lands within 15 seconds (only the last one counts).
-- The docs disagree on day numbering: the v1 page says `"0"` = Sunday, the protocol page says `"0"` = Monday. They also disagree on day format (keyed objects vs lists). **Unverified; phase 1 settles both from real data.**
+- The docs disagree on day numbering: the v1 page says `"0"` = Sunday, the protocol page says `"0"` = Monday. They also disagree on day format (keyed objects vs lists). **Settled 2026-12-08 from live data: `"0"` = Monday, keyed objects.** See HANDOFF → Verified live.
 - `schedule_mode` must match the thermostat's mode, or the device ignores the schedule.
 - With Auto-Schedule (learning) on, the device rewrites the schedule itself, so there are two writers.
 

@@ -21,7 +21,9 @@ Install as a custom repository in the Marketplace, restart, then add **NLE Sched
 
 The key is sent only to `https://nolongerevil.com/api/v1`, and only in the Authorization header. It is not logged.
 
-**Week start:** NLE's docs disagree on whether day `"0"` is Monday or Sunday. The default is Monday, as in NLE's server code. Check the "Scheduled target" sensor against the thermostat, and change it under the integration's options if needed.
+**Week start:** day `"0"` is **Monday**. Verified against a real thermostat on 2026-12-08, and NLE's own dashboard agrees, even though the v1 API docs say Sunday. The Sunday option stays only as an escape hatch.
+
+**Temperatures:** labels are rounded to 0.5 °C like the thermostat's display; the "Scheduled target" sensor keeps the raw value.
 
 ## Development
 ```bash
