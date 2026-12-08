@@ -36,6 +36,6 @@ The key is sent only to `https://nolongerevil.com/api/v1`, and only in the Autho
 uv venv --python 3.13 .venv-test
 uv pip install --python .venv-test/bin/python pytest-homeassistant-custom-component
 .venv-test/bin/python -m pytest -q
-cd frontend && npm ci && npm run check   # typecheck, unit tests, build (size budgets), Chromium e2e at 4 widths
+cd frontend && pnpm install --frozen-lockfile && pnpm check   # typecheck, unit tests, build (size budgets), Chromium e2e at 4 widths
 ```
-The built card is committed under `custom_components/nle_schedule/frontend/`; rebuild with `npm run build` after editing `frontend/src`.
+The built card is committed under `custom_components/nle_schedule/frontend/`; rebuild with `pnpm build` after editing `frontend/src`.
