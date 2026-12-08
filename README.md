@@ -12,7 +12,13 @@ It sits alongside the climate integration (for example [patricktr/NoLongerEvil-H
   - Next schedule change: when the next setpoint starts, and its temperature.
 - **Services** (response-only, read-only):
   - `nle_schedule.get_schedule`
-  - `nle_schedule.preview_set_schedule`: shows the exact body a write would send, and the diff. Sends nothing.
+  - `nle_schedule.preview_set_schedule`: shows the exact body a write would send, and the diff. Sends nothing. Takes either `changes` (edit ops: `set_temp`, `move`, `add`, `delete`) applied in Python to a fresh GET, so untouched entries stay byte-identical, or a whole `schedule`. With `base_sha256` it returns `stale: true` instead if the schedule changed meanwhile.
+- **Card** `custom:nle-schedule-card`: bundled and loaded automatically, with no resource to add. Shows the now/next line, an override badge, and the next 7 days starting today. Admins get an editor (list, plus a draggable timeline) with undo, copy day and review. **Review only previews: nothing is written to the thermostat in this version.**
+  ```yaml
+  type: custom:nle-schedule-card
+  entity: sensor.living_room_thermostat_schedule_schedule
+  climate_entity: climate.living_room_nest   # optional: enables the override badge
+  ```
 
 Polls `GET /thermostat/{id}/schedule` every 5 minutes, about 0.2 requests/min of NLE's 20/min per key.
 
@@ -30,4 +36,6 @@ The key is sent only to `https://nolongerevil.com/api/v1`, and only in the Autho
 uv venv --python 3.13 .venv-test
 uv pip install --python .venv-test/bin/python pytest-homeassistant-custom-component
 .venv-test/bin/python -m pytest -q
+cd frontend && npm ci && npm run check   # typecheck, unit tests, build (size budgets), Chromium e2e at 4 widths
 ```
+The built card is committed under `custom_components/nle_schedule/frontend/`; rebuild with `npm run build` after editing `frontend/src`.

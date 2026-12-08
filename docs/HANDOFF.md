@@ -1,4 +1,11 @@
-# Handoff: NLE Schedule, phases 1–2 built and live-verified (2026-12-08)
+# Handoff: NLE Schedule, phases 1–2 live-verified; card v0.2.0 built (2026-12-08)
+
+## Card (v0.2.0, not yet installed in HA)
+- Design trail: `docs/card/` (brief, proposals A/B/C, three reviews, DECISION.md).
+- Source `frontend/src` (Lit + TS, esbuild); bundle committed to `custom_components/nle_schedule/frontend/` (card 12 KB gzip incl. Lit, editor chunk 9 KB).
+- Preview path: card sends ops + `base_sha256` → Python applies them on a fresh raw GET → returns would-send PUT. Nothing is sent. One INFO log line per preview, without the key.
+- Checks: 33 pytest, 8 model tests, 16 Chromium e2e checks (280/360/768/1280 px, touch drag, keyboard, reduced motion, stale, non-admin).
+- Install needs the user's OK: Marketplace update to v0.2.0 + HA restart, then add the card YAML from the README.
 
 Repo: https://github.com/salvocanna/nle-schedule (public). Release `v0.1.0` = `7d2aa86`. Plan: `docs/SCHEDULE_PLAN.md`.
 

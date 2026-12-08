@@ -5,11 +5,14 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "e2e": "node e2e/run.mjs",
+    "check": "tsc --noEmit -p . && node --test test/*.test.ts && node build.mjs && node e2e/run.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "lit": "^3.3.3",
+    "playwright-core": "^1.65.2",
     "typescript": "^7.0.2"
   }
 }
