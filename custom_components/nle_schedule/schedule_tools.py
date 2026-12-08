@@ -152,3 +152,120 @@ def describe(point: dict[str, Any]) -> str:
     if point.get("type") == "RANGE":
         return f"{display_temp(point['temp_min']):g}–{display_temp(point['temp_max']):g} °C"
     return f"{display_temp(point['temp']):g} °C"
+
+
+# ---------------------------------------------------------------------------
+# Edits (mirrors frontend/src/model.ts; this side is authoritative).
+#
+# The card sends a list of edit ops, not a whole schedule. They are applied on
+# top of the raw schedule fetched here, so entries the ops don't target are the
+# exact objects the API returned and serialize byte-identically (no float/int
+# drift from a browser round trip).
+# ---------------------------------------------------------------------------
+
+DAY_SECONDS = 86400
+TIME_STEP = 900
+TEMP_STEP = 0.5
+TEMP_MIN = 9.0
+TEMP_MAX = 32.0
+
+
+class EditError(ValueError):
+    """An edit op is invalid against the current schedule."""
+
+
+def _is_setpoint(entry: Any) -> bool:
+    return isinstance(entry, dict) and entry.get("entry_type") != "continuation"
+
+
+def _snap_temp(value: float) -> float:
+    return min(TEMP_MAX, max(TEMP_MIN, round(float(value) / TEMP_STEP) * TEMP_STEP))
+
+
+def _day_setpoints(day: dict) -> list[tuple[str, dict]]:
+    return sorted(((k, e) for k, e in day.items() if _is_setpoint(e)), key=lambda kv: kv[1]["time"])
+
+
+def _validate_day(day: dict) -> None:
+    seen: set[int] = set()
+    for key, entry in day.items():
+        if not _is_setpoint(entry):
+            continue
+        t = entry.get("time")
+        if not isinstance(t, int) or t % TIME_STEP or not 0 <= t < DAY_SECONDS:
+            raise EditError(f"entry {key}: time {t!r} is not a 15-minute step within the day")
+        if t in seen:
+            raise EditError(f"entry {key}: duplicate time {t}")
+        seen.add(t)
+
+
+def _check_time(value: Any) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or value % TIME_STEP or not 0 <= value < DAY_SECONDS:
+        raise EditError(f"time {value!r} must be a 15-minute step in [0, 86400)")
+    return value
+
+
+def apply_edit(schedule: dict, op: dict, touch: dict) -> dict:
+    """Return a new schedule with one op applied; untouched days/entries are the same objects."""
+    days = schedule.get("days")
+    day_key = op.get("day")
+    if not isinstance(days, dict) or day_key not in {str(d) for d in range(7)} or day_key not in days:
+        raise EditError(f"unknown day {day_key!r}")
+    day = days[day_key]
+    kind = op.get("op")
+    if kind == "add":
+        time = _check_time(op.get("time"))
+        if any(e["time"] == time for _, e in _day_setpoints(day)):
+            raise EditError(f"a setpoint already exists at {time}")
+        numeric = [int(k) for k in day if str(k).lstrip("-").isdigit()]
+        key = str(max(numeric) + 1 if numeric else 0)
+        mode = "COOL" if schedule.get("schedule_mode") == "COOL" else "HEAT"
+        new_day = {**day, key: {"entry_type": "setpoint", "temp": _snap_temp(op["temp"]), "time": time, "type": mode, **touch}}
+    elif kind in ("set_temp", "move", "delete"):
+        key = op.get("key")
+        entry = day.get(key)
+        if entry is None:
+            raise EditError(f"no entry {key!r} on day {day_key}")
+        if not _is_setpoint(entry):
+            raise EditError("continuation entries cannot be edited")
+        if kind == "delete":
+            new_day = {k: v for k, v in day.items() if k != key}
+        elif kind == "move":
+            time = _check_time(op.get("time"))
+            sps = _day_setpoints(day)
+            i = next(n for n, (k, _) in enumerate(sps) if k == key)
+            lo = sps[i - 1][1]["time"] + TIME_STEP if i > 0 else 0
+            hi = sps[i + 1][1]["time"] - TIME_STEP if i < len(sps) - 1 else DAY_SECONDS - TIME_STEP
+            if not lo <= time <= hi:
+                raise EditError(f"time must stay between {lo} and {hi}")
+            new_day = {**day, key: {**entry, "time": time, **touch}}
+        else:
+            if entry.get("type") == "RANGE":
+                raise EditError("editing RANGE setpoints is not supported yet")
+            new_day = {**day, key: {**entry, "temp": _snap_temp(op["temp"]), **touch}}
+    else:
+        raise EditError(f"unknown op {kind!r}")
+    _validate_day(new_day)
+    return {**schedule, "days": {**days, day_key: new_day}}
+
+
+def apply_edits(schedule: dict, ops: list[dict], touch: dict) -> dict:
+    for index, op in enumerate(ops):
+        try:
+            schedule = apply_edit(schedule, op, touch)
+        except (KeyError, TypeError, StopIteration) as err:
+            raise EditError(f"edit {index}: malformed op") from err
+        except EditError as err:
+            raise EditError(f"edit {index}: {err}") from err
+    return schedule
+
+
+def touched_paths(before: dict, after: dict) -> set[str]:
+    """`day/key` of every entry that differs (added, removed or changed)."""
+    out: set[str] = set()
+    for d in set(before.get("days", {})) | set(after.get("days", {})):
+        a, b = before["days"].get(d, {}), after["days"].get(d, {})
+        for k in set(a) | set(b):
+            if k not in a or k not in b or strict_diff(a[k], b[k]):
+                out.add(f"{d}/{k}")
+    return out

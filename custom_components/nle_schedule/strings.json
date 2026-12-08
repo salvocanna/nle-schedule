@@ -84,7 +84,15 @@
         },
         "schedule": {
           "name": "Schedule",
-          "description": "Schedule to preview. Defaults to the current one, unchanged."
+          "description": "Whole schedule to preview. Defaults to the current one, unchanged. Not with changes."
+        },
+        "changes": {
+          "name": "Changes",
+          "description": "Edit ops applied to the current schedule: set_temp, move, add, delete (each with day, key/time/temp). Not with schedule."
+        },
+        "base_sha256": {
+          "name": "Base hash",
+          "description": "sha256 of the schedule the changes were made against. If the device's schedule differs, nothing is applied and stale is returned."
         }
       }
     }

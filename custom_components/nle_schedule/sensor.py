@@ -80,6 +80,9 @@ class ScheduleSensor(_Base):
             "schedule_mode": schedule.get("schedule_mode"),
             "days": schedule.get("days"),
             "week_start": self.coordinator.config_entry.options.get(CONF_WEEK_START, WEEK_START_MONDAY),
+            # For the card: which entry to preview against, and the full hash for stale checks.
+            "config_entry_id": self.coordinator.config_entry.entry_id,
+            "sha256": sha256_json(schedule) if schedule else None,
         }
 
 

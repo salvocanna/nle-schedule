@@ -3,9 +3,15 @@
 - ``get_schedule``: a fresh GET of the schedule, returned verbatim.
 - ``preview_set_schedule``: a fresh GET, then the exact body a schedule PUT
   would send and a strict diff against what GET returned. Sends nothing.
+  Input is either ``changes`` (edit ops, applied here on top of the raw GET so
+  untouched entries stay byte-identical; what the card uses) or a whole
+  ``schedule`` (for agents). ``base_sha256`` makes it report ``stale`` if the
+  schedule changed since the caller read it.
 """
 
 from __future__ import annotations
+
+import logging
 
 import voluptuous as vol
 
@@ -18,13 +24,36 @@ from homeassistant.util import dt as dt_util
 from .api import NLEError
 from .const import DOMAIN
 from .coordinator import NLEScheduleCoordinator
-from .schedule_tools import preview_roundtrip, sha256_json
+from .schedule_tools import EditError, apply_edits, preview_roundtrip, sha256_json, touched_paths
+
+_LOGGER = logging.getLogger(__name__)
 
 ATTR_ENTRY = "config_entry_id"
 ATTR_SCHEDULE = "schedule"
+ATTR_CHANGES = "changes"
+ATTR_BASE = "base_sha256"
+MAX_CHANGES = 500
 
 GET_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY): cv.string})
-PREVIEW_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY): cv.string, vol.Optional(ATTR_SCHEDULE): dict})
+PREVIEW_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Exclusive(ATTR_SCHEDULE, "input"): dict,
+        vol.Exclusive(ATTR_CHANGES, "input"): vol.All([dict], vol.Length(max=MAX_CHANGES)),
+        vol.Optional(ATTR_BASE): vol.All(cv.string, vol.Match(r"^[0-9a-f]{64}$")),
+    }
+)
+
+
+def _touch() -> dict:
+    """Stamp for edited entries: now, by "1" (as NLE's editor writes), HA's current UTC offset."""
+    now = dt_util.now()
+    offset = now.utcoffset()
+    return {
+        "touched_at": int(now.timestamp()),
+        "touched_by": 1,
+        "touched_tzo": int(offset.total_seconds()) if offset else 0,
+    }
 
 
 def _coordinator(hass: HomeAssistant, entry_id: str | None) -> NLEScheduleCoordinator:
@@ -67,16 +96,41 @@ async def _preview_set_schedule(call: ServiceCall) -> ServiceResponse:
     current = (await _fetch_schedule(coordinator))["schedule"]
     if current is None:
         raise HomeAssistantError("The device has no schedule to compare against")
-    result = preview_roundtrip(current, call.data.get(ATTR_SCHEDULE, current))
-    return {
+    base = {
         "device_id": coordinator.device_id,
         "fetched_at": dt_util.utcnow().isoformat(),
         "sent": False,
-        "would_send": {
-            "method": "PUT",
-            "path": f"/thermostat/{coordinator.device_id}/schedule",
-            "body": result.pop("would_send_body"),
-        },
+    }
+    current_sha = sha256_json(current)
+    if (wanted := call.data.get(ATTR_BASE)) and wanted != current_sha:
+        return {**base, "stale": True, "current_sha256": current_sha, "base_sha256": wanted}
+
+    changes = call.data.get(ATTR_CHANGES)
+    if changes is not None:
+        try:
+            proposed = apply_edits(current, changes, _touch())
+        except EditError as err:
+            raise ServiceValidationError(f"Invalid change: {err}") from err
+    else:
+        proposed = call.data.get(ATTR_SCHEDULE, current)
+
+    result = preview_roundtrip(current, proposed)
+    path = f"/thermostat/{coordinator.device_id}/schedule"
+    changed = sorted(touched_paths(current, proposed)) if isinstance(proposed, dict) and "days" in proposed else []
+    _LOGGER.info(
+        "Schedule preview (NOT sent): PUT %s, %d bytes, sha256 %s, %d entr%s changed: %s",
+        path,
+        result["would_send_bytes"],
+        result["would_send_sha256"],
+        len(changed),
+        "y" if len(changed) == 1 else "ies",
+        ", ".join(changed) or "none",
+    )
+    return {
+        **base,
+        "stale": False,
+        "changed_entries": changed,
+        "would_send": {"method": "PUT", "path": path, "body": result.pop("would_send_body")},
         **result,
     }
 

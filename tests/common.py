@@ -24,11 +24,11 @@ SCHEDULE = json.loads(SCHEDULE_TEXT)["schedule"]
 DEVICES = {"devices": [{"id": DEVICE_ID, "serial": SERIAL, "name": "Living Room"}]}
 
 
-def mock_api(aioclient_mock, schedule_status=200):
+def mock_api(aioclient_mock, schedule_status=200, text=SCHEDULE_TEXT):
     aioclient_mock.get(f"{BASE}/devices", json=DEVICES)
     aioclient_mock.get(
         f"{BASE}/thermostat/{DEVICE_ID}/schedule",
-        text=SCHEDULE_TEXT,
+        text=text,
         status=schedule_status,
         headers={"Content-Type": "application/json"},
     )

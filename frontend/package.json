@@ -1,0 +1,15 @@
+{
+  "name": "nle-schedule-card",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "lit": "^3.3.3",
+    "typescript": "^7.0.2"
+  }
+}

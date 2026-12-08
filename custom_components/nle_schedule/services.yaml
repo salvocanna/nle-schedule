@@ -16,3 +16,11 @@ preview_set_schedule:
       required: false
       selector:
         object:
+    changes:
+      required: false
+      selector:
+        object:
+    base_sha256:
+      required: false
+      selector:
+        text:
