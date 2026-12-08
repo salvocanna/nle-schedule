@@ -1,6 +1,6 @@
 # Handoff: NLE Schedule, phases 1–2 built (2026-12-08)
 
-Repo: `salvocanna/ha-nle-schedule` (local until pushed). Plan: `docs/SCHEDULE_PLAN.md`.
+Repo: `salvocanna/nle-schedule` (local until pushed). Plan: `docs/SCHEDULE_PLAN.md`.
 
 ## Hard rules
 - Never read, print or log any NLE API key. Keys live only in config entries.
@@ -42,8 +42,8 @@ Re-run: see README → Development.
 3. **Format**: the hosted GET returns days as keyed objects, as the docs say. Lists are also accepted.
 
 ## Next steps
-1. Push to `salvocanna/ha-nle-schedule` (user creates the empty repo). Create release `v0.1.0`; the Marketplace lists only releases.
-2. Marketplace: `add_repository salvocanna/ha-nle-schedule`, then `download v0.1.0`. Restart HA (user approval).
+1. Push to `salvocanna/nle-schedule` (user creates the empty repo). Create release `v0.1.0`; the Marketplace lists only releases.
+2. Marketplace: `add_repository salvocanna/nle-schedule`, then `download v0.1.0`. Restart HA (user approval).
 3. The user adds the "NLE Schedule" integration and pastes a key (ideally read-only). The agent never handles the key.
 4. Live proof:
    - `nle_schedule.preview_set_schedule` with no args → `identical: true`, `sent: false`;
