@@ -131,3 +131,43 @@ async def test_bad_key_starts_reauth(hass, aioclient_mock):
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.SETUP_ERROR
     assert any(f["context"]["source"] == "reauth" for f in hass.config_entries.flow.async_progress())
+
+
+async def test_transient_401_keeps_polling_and_reauths_only_when_persistent(hass, entry, aioclient_mock, freezer):
+    from homeassistant.helpers import issue_registry as ir
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.nle_schedule.const import SCAN_INTERVAL
+
+    sensor = "sensor.living_room_schedule_schedule"
+    reauths = lambda: [f for f in hass.config_entries.flow.async_progress() if f["context"]["source"] == "reauth"]
+
+    async def poll(status):
+        aioclient_mock.clear_requests()
+        mock_api(aioclient_mock, schedule_status=status)
+        freezer.tick(SCAN_INTERVAL + timedelta(seconds=5))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    # Two 401s: entities unavailable, polling continues, no reauth.
+    await poll(401)
+    await poll(401)
+    assert hass.states.get(sensor).state == "unavailable"
+    assert reauths() == []
+    # Recovery resets the count.
+    await poll(200)
+    assert hass.states.get(sensor).state != "unavailable"
+    # Three in a row: reauth (and its repair).
+    for _ in range(3):
+        await poll(401)
+    assert len(reauths()) == 1
+    issue = f"config_entry_reauth_{DOMAIN}_{entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue("homeassistant", issue)
+    # The key works again (e.g. after a reload): the stale request and repair go away.
+    aioclient_mock.clear_requests()
+    mock_api(aioclient_mock)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert reauths() == []
+    assert ir.async_get(hass).async_get_issue("homeassistant", issue) is None
+    assert non_get_calls(aioclient_mock) == []

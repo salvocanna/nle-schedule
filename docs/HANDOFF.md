@@ -83,3 +83,7 @@ Re-verify with the same calls; they are all read-only.
 7. Then: a week-grid card (JavaScript shipped inside this integration), then the phase 3 design review. See `docs/NLE_WEB_EDITOR_NOTES.md` for how NLE's own editor writes.
 
 Live facts (2026-12-08): device `7a9ee8d4-3031-4460-9c84-8c0735a9ab8f`, `climate.living_room_nest`, heat only, target 19.5 °C.
+
+## Incident 2026-12-09: false "Authentication expired"
+- 04:25 UTC NLE answered one poll with 401 (patricktr's integration logged the same kind of flap at 01:25). v0.2.0 asked for reauth on the first 401; HA then stops polling, so the sensors stayed unavailable until a reload at 06:07 (key fine).
+- v0.2.1: once running, 401s count as failed updates until 3 in a row (10 min); a later success withdraws the open reauth flow, which also removes its repair. A 401 during setup still asks for reauth immediately.
