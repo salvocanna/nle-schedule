@@ -1,5 +1,3 @@
-> **Correction (2026-12-10):** this report says NLE had no touch drag on phones. That is true only of the *schedule timeline* bubbles. NLE's round **thermostat dial** works fully on touch (relative ring drag, ~18 px per 0.5 °C, haptic tick per step, hold-to-repeat ± at 200 ms then 100 ms after 1 s). See [SYNTHESIS.md](SYNTHESIS.md).
-
 # Design v2, touch lens: direct manipulation of setpoints
 
 Prototype: `prototypes/touch/` (vanilla JS + shadow DOM, about 6.6 KB gzip with CSS). `test.mjs` runs 13 Playwright checks (all pass) using real touch sequences through Chromium's gesture and scroll pipeline (CDP `Input.dispatchTouchEvent`, `hasTouch`/`isMobile`), plus mouse and keyboard. Screenshots: `prototypes/touch/shots/`.

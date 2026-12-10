@@ -1,5 +1,3 @@
-> **Correction (2026-12-10):** this report says NLE had no touch drag on phones. That is true only of the *schedule timeline* bubbles. NLE's round **thermostat dial** works fully on touch (relative ring drag, ~18 px per 0.5 °C, haptic tick per step, hold-to-repeat ± at 200 ms then 100 ms after 1 s). See [SYNTHESIS.md](SYNTHESIS.md).
-
 # Design v2, layout lens: progressive disclosure and adaptive layout
 
 Prototype: `prototypes/layout/index.html?state=glance|track|sheet|full|week` (plain HTML, no build). Screenshots in `prototypes/layout/shots/` at 280, 360, 768 and 1280 px, made by `prototypes/layout/shoot.mjs`. All values in the mock are invented.
