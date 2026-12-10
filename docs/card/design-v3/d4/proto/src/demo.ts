@@ -2,7 +2,7 @@ import "./card";
 import sample from "../../../sample-schedule.json";
 const card = document.querySelector("unfold-schedule-card") as any;
 const q = new URLSearchParams(location.search);
-card.setConfig({ title: "Living room" });
+card.setConfig({ title: "Heating" });
 card.schedule = sample;
 // Fixed "now" for reproducible screenshots: Wednesday 18:40 in the home's zone.
 card.liveContext = { current: 20.4, target: 21.5, override: q.has("override"), weekday: 2, seconds: 18 * 3600 + 40 * 60 };

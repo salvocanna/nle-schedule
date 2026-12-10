@@ -1,4 +1,4 @@
-- heading "Living room" [level=2]
+- heading "Heating" [level=2]
 - text: 20.5° heating to 21.5° · 17° at 22:30
 - toolbar "Days":
   - button "Monday, 5 setpoints. Open": Mon

@@ -8,7 +8,7 @@ const q = new URLSearchParams(location.search);
 const card = document.querySelector("rising-ribbons-card") as RisingRibbonsCard;
 const [d, h] = (q.get("now") ?? "0:7.25").split(":").map(Number);
 card.original = structuredClone(sample) as M.Schedule;
-card.title = "Living room";
+card.title = "Heating";
 card.live = {
   now: { weekday: d, seconds: Math.round(h * 3600), offset: 3600 },
   room: 20.4,
