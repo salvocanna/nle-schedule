@@ -1,0 +1,46 @@
+- heading "Living room" [level=2]
+- text: 20.5° heating to 21.5° · 17° at 22:30
+- toolbar "Days":
+  - button "Monday, 5 setpoints. Open": Mon
+  - button "Tuesday, 7 setpoints. Open": Tue
+  - button "Wednesday, today, 5 setpoints. Open": Wed
+  - button "Thursday, 7 setpoints. Open": Thu
+  - button "Friday, 6 setpoints. Close" [expanded]: Fri
+  - button "Saturday, 5 setpoints. Open": Sat
+  - button "Sunday, 5 setpoints. Open": Sun
+- button "‹ Week"
+- heading "Friday" [level=3]
+- button "Copy to…"
+- list "Friday periods":
+  - listitem "from Thursday 22:30 until 06:30, 17°":
+    - slider "Start time" [disabled]: 00:00 from Thu
+    - slider "Temperature, set on Thursday" [disabled]: 17°
+  - listitem "06:30 until 08:30, 21°":
+    - slider "Start time": 06:30 2 h
+    - slider "Temperature": 21°
+    - button "More actions": ⋯
+  - listitem "08:30 until 12:00, 18.5°":
+    - slider "Start time": 08:30 3 h 30
+    - slider "Temperature": 18.5°
+    - button "More actions": ⋯
+  - listitem "12:00 until 17:00, 20°":
+    - slider "Start time": 12:00 5 h
+    - slider "Temperature": 20°
+    - button "More actions": ⋯
+  - listitem "17:00 until 22:30, 21.5°":
+    - slider "Start time": 17:00 5 h 30
+    - slider "Temperature": 21.5°
+    - button "More actions": ⋯
+  - listitem "22:30 until 23:15, 17°":
+    - slider "Start time": 22:30 45 min
+    - slider "Temperature": 17°
+    - button "More actions": ⋯
+  - listitem "23:15 until midnight, 16.5°":
+    - slider "Start time": 23:15 45 min
+    - slider "Temperature": 16.5°
+    - button "More actions": ⋯
+- text: 2 changes, not sent
+- button "Undo"
+- button "Review"
+- text: 20°
+- alert

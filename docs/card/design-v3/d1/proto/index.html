@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ribbons &amp; Ladder — heating schedule prototype</title>
+<style>
+  /* Stand-ins for Home Assistant theme variables (default light / dark themes). */
+  :root { color-scheme: light dark;
+    --primary-color:#03a9f4; --primary-text-color:#212121; --secondary-text-color:#727272; --text-primary-color:#fff;
+    --card-background-color:#fff; --ha-card-background:#fff; --divider-color:rgba(0,0,0,.12); --warning-color:#ff9800; --error-color:#db4437;
+    --ha-card-border-radius:12px; --ha-card-box-shadow:none; --lovelace-background:#fafafa; }
+  @media (prefers-color-scheme: dark) { :root {
+    --primary-text-color:#e1e1e1; --secondary-text-color:#9b9b9b; --card-background-color:#1c1c1c; --ha-card-background:#1c1c1c;
+    --divider-color:rgba(225,225,225,.12); --lovelace-background:#111; } }
+  body { margin:0; background:var(--lovelace-background); font-family: Roboto, system-ui, sans-serif; }
+  main { padding: 12px; display:grid; justify-content:center; }
+  #slot { width: var(--w, min(100vw - 24px, 420px)); }
+</style>
+</head>
+<body>
+<main><div id="slot"></div></main>
+<script type="module">
+  import "./dist/card.js";
+  const q = new URLSearchParams(location.search);
+  if (q.get("w")) document.getElementById("slot").style.setProperty("--w", q.get("w") + "px");
+  const schedule = await (await fetch("./sample-schedule.json")).json();
+  const el = document.createElement("schedule-ribbons-card");
+  el.schedule = schedule;
+  el.live = { room: 20.4, target: q.get("override") ? 23 : 21, override: !!q.get("override"), weekday: +(q.get("day") ?? 2), seconds: +(q.get("t") ?? 7 * 3600 + 40 * 60) };
+  // Mock of the HA preview service: echoes the ops, sends nothing anywhere.
+  el.hass = { callService: async (domain, service, data) => {
+    await new Promise((r) => setTimeout(r, 350));
+    return { response: { mock: true, note: "prototype stand-in for the integration's preview service", service: `${domain}.${service}`, ops: data.ops } };
+  } };
+  document.getElementById("slot").append(el);
+  window.card = el;
+</script>
+</body>
+</html>

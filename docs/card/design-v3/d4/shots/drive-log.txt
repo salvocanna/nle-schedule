@@ -1,0 +1,14 @@
+unfold: 16 frames in 2065 ms at timeScale 4
+temp drag: values seen while wobbling ±6px: 24°
+after temp drag ops: [{"op":"set_temp","day":"2","key":"3","temp":24}]
+after time drag ops: [{"op":"set_temp","day":"2","key":"3","temp":24},{"op":"move","day":"2","key":"1","time":33300}]
+after split ops: [{"op":"set_temp","day":"2","key":"3","temp":24},{"op":"move","day":"2","key":"1","time":33300},{"op":"add","day":"2","time":52200,"temp":19.5}]
+after delete ops: [{"op":"set_temp","day":"2","key":"3","temp":24},{"op":"move","day":"2","key":"1","time":33300},{"op":"add","day":"2","time":52200,"temp":19.5},{"op":"delete","day":"2","key":"5"}]
+saturday toast: This day already has two setpoints at 12:00. Delete one of them first (⋯ → Delete); then edits work again.
+reduced motion: grid height 220px -> 568px after 2 frames -> 568px after 800 ms (instant: OK)
+keyboard: chip after ArrowRight = Thursday, 7 setpoints. Open | focus after Enter = Thursday
+keyboard tab order: BUTTON:Copy to…= | slider:Start time=carried over from Wednesday | slider:Temperature, set on Wednesday=17° from midnight | slider:Start time=starts 06:30 | slider:Temperature=21° from 06:30 | BUTTON:More actions=
+keyboard ops (3x ArrowUp coalesce to one): [{"op":"set_temp","day":"3","key":"0","temp":22.5}]
+after Escape focus: Thursday, 7 setpoints. Open
+mouse drag ops: [{"op":"set_temp","day":"3","key":"0","temp":22.5},{"op":"set_temp","day":"4","key":"2","temp":20}]
+aria snapshot lines: 46

@@ -1,0 +1,37 @@
+[
+  {
+    "op": "delete",
+    "day": "0",
+    "key": "4"
+  },
+  {
+    "op": "move",
+    "day": "0",
+    "key": "1",
+    "time": 33300
+  },
+  {
+    "op": "set_temp",
+    "day": "0",
+    "key": "3",
+    "temp": 23.5
+  },
+  {
+    "op": "add",
+    "day": "0",
+    "time": 52200,
+    "temp": 19
+  },
+  {
+    "op": "move",
+    "day": "1",
+    "key": "0",
+    "time": 27000
+  },
+  {
+    "op": "set_temp",
+    "day": "1",
+    "key": "0",
+    "temp": 22
+  }
+]

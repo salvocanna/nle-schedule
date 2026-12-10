@@ -1,0 +1,14 @@
+console error Failed to load resource: the server responded with a status of 404 (Not Found)
+open Monday: 26 animations captured in frame sequence
+Mon 17:00 before: 21.5
+Mon 17:00 after +60px touch drag: 23.5 (pxPerStep is at least 14)
+jitter 5px on 12:00 bubble: before 19 after 19 (tap opens lens)
+Mon 08:30 pill after +40px vertical drag: from 09:15 page scrolled by 0 px
+selected after tap on 22:30: 0.4
+rows on Monday now: 6
+keyboard Tue first setpoint: 22°C from 07:30
+live region says: Tuesday, from 07:30, 22°
+ops: [{"op":"delete","day":"0","key":"4"},{"op":"move","day":"0","key":"1","time":33300},{"op":"set_temp","day":"0","key":"3","temp":23.5},{"op":"add","day":"0","time":52200,"temp":19},{"op":"move","day":"1","key":"0","time":27000},{"op":"set_temp","day":"1","key":"0","temp":22}]
+buttons under 44px: []
+Saturday ops: [{"op":"delete","day":"5","key":"1"}]
+reduced motion: animations after opening Wednesday = 0
