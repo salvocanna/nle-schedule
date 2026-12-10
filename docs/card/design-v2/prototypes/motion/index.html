@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schedule card: motion prototype</title>
+<style>
+  :root { --primary-color: #03a9f4; --card-background-color: #fff; --primary-background-color: #eef1f5;
+    --primary-text-color: #1a1a1a; --secondary-text-color: #646b75; --divider-color: rgba(127,127,127,.2); }
+  :root.dark { --card-background-color: #1c1c1e; --primary-background-color: #0f0f10; --primary-text-color: #eee;
+    --secondary-text-color: #9aa0a6; --divider-color: rgba(255,255,255,.1); color-scheme: dark; }
+  body { margin: 0; background: var(--primary-background-color); color: var(--primary-text-color); font-family: system-ui, -apple-system, Roboto, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--secondary-text-color); margin: 0 4px 10px; }
+  .bar label { display: inline-flex; gap: 4px; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <label><input type="checkbox" id="slow"> slow-mo ×5</label>
+    <label><input type="checkbox" id="rm"> reduced motion</label>
+    <label><input type="checkbox" id="dark"> dark</label>
+  </div>
+  <demo-card></demo-card>
+</main>
+<script type="module">
+  import { setTimeScale, setReduced } from "./spring.js";
+  import "./demo.js";
+  slow.onchange = () => setTimeScale(slow.checked ? 5 : 1);
+  rm.onchange = () => setReduced(rm.checked ? true : null);
+  dark.onchange = () => document.documentElement.classList.toggle("dark", dark.checked);
+  // Capture hooks for the Playwright frame sequences (deterministic: pause every animation, seek).
+  // Note: document.getAnimations() does NOT return animations targeting shadow-tree elements.
+  window.__all = () => [...document.getAnimations(), ...document.querySelector("demo-card").shadowRoot.getAnimations()];
+</script>
+</body>
+</html>

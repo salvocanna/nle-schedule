@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NLE schedule card, visual system v2 (static mock)</title>
+<!--
+  Static visual mock. Fictional schedule data. Open via a static server; add ?theme=dark for the dark theme.
+  The :root block stands in for Home Assistant's theme variables; the card only ever reads HA variables
+  plus its own --nle-* tokens, so in HA the theme supplies everything above the "card tokens" line.
+-->
+<style>
+  /* ---------- stand-in for HA theme variables (default light / dark) ---------- */
+  :root {
+    --primary-color: #009ac7;
+    --text-primary-color: #fff;
+    --primary-text-color: #141414;
+    --secondary-text-color: #5e5e62;
+    --disabled-text-color: #a0a0a4;
+    --card-background-color: #ffffff;
+    --lovelace-background: #f3f4f6;
+    --divider-color: rgba(0, 0, 0, 0.12);
+    --ha-card-border-color: #e3e3e6;
+    --ha-card-border-radius: 12px;
+    --warning-color: #ffa600;
+    --error-color: #db4437;
+    --info-color: #039be5;
+    --code-font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    --ha-font-family-body: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --primary-color: #36b9e6;
+    --text-primary-color: #06232e;
+    --primary-text-color: #e8e8ea;
+    --secondary-text-color: #a2a2a8;
+    --disabled-text-color: #6a6a70;
+    --card-background-color: #1c1c1e;
+    --lovelace-background: #111113;
+    --divider-color: rgba(255, 255, 255, 0.10);
+    --ha-card-border-color: #2c2c30;
+    color-scheme: dark;
+  }
+
+  /* ---------- card tokens (what would live in shared.ts baseStyles) ---------- */
+  :root {
+    --nle-radius: var(--ha-card-border-radius, 12px);
+    --nle-fg: var(--primary-text-color);
+    --nle-muted: var(--secondary-text-color);
+    --nle-line: var(--divider-color);
+    --nle-accent: var(--primary-color);
+    --nle-surface: var(--card-background-color);
+    --nle-tonal: color-mix(in srgb, var(--nle-accent) 12%, transparent);
+    --nle-hover: color-mix(in srgb, var(--nle-fg) 5%, transparent);
+    --nle-press: color-mix(in srgb, var(--nle-fg) 10%, transparent);
+    --nle-well: color-mix(in srgb, var(--nle-fg) 4%, transparent);
+    --nle-ease: cubic-bezier(0.2, 0.8, 0.2, 1);          /* standard decelerate */
+    --nle-spring: cubic-bezier(0.34, 1.36, 0.64, 1);      /* small overshoot for numbers / presses */
+    --nle-seg-text: #17181a;                               /* label on a light fill */
+  }
+  :root[data-theme="dark"] { --nle-seg-text: #fff; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--lovelace-background); color: var(--nle-fg);
+    font-family: var(--ha-font-family-body); -webkit-font-smoothing: antialiased;
+    padding: 16px;
+  }
+  .stage { display: grid; gap: 16px; grid-template-columns: 1fr; max-width: 1248px; margin: 0 auto; align-items: start; }
+  @media (min-width: 1000px) { .stage { grid-template-columns: 1.35fr 1fr 1fr; } }
+  .label { font: 500 11px/1 var(--ha-font-family-body); letter-spacing: .08em; text-transform: uppercase; color: var(--nle-muted); margin: 0 4px 8px; }
+
+  ha-card, .ha-card {
+    display: block; background: var(--nle-surface); border: 1px solid var(--ha-card-border-color);
+    border-radius: var(--nle-radius); overflow: hidden; position: relative; isolation: isolate;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* icons: mdi paths, 24 viewBox, rendered at 20 (UI) or 18 (inline) */
+  svg.i { width: 20px; height: 20px; fill: currentColor; flex: none; }
+  svg.i.sm { width: 18px; height: 18px; }
+
+  /* ---------- buttons ---------- */
+  button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  .b {
+    position: relative; overflow: hidden; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-weight: 500; font-size: 14px; letter-spacing: .01em;
+    background: transparent; color: var(--nle-accent);
+    transition: transform 160ms var(--nle-spring), background-color 160ms;
+  }
+  .b::before { content: ""; position: absolute; inset: -2px; } /* 44px hit area */
+  .b:hover { background: var(--nle-tonal); }
+  .b:active { transform: scale(.96); }
+  .b.tonal { background: var(--nle-tonal); }
+  .b.filled { background: var(--nle-accent); color: var(--text-primary-color); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+  .b.icon { width: 40px; padding: 0; color: var(--nle-muted); }
+  .b.icon:hover { color: var(--nle-fg); background: var(--nle-hover); }
+  .b.danger { color: var(--error-color); }
+  .b.danger:hover { background: color-mix(in srgb, var(--error-color) 10%, transparent); }
+  :focus-visible { outline: 2px solid var(--nle-accent); outline-offset: 2px; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding: 16px 16px 14px; }
+  .hero::before { /* temperature glow, tinted by the current setpoint */
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--now) 34%, transparent), transparent 60%),
+      radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--next) 18%, transparent), transparent 55%);
+    background-size: 140% 140%; animation: drift 24s ease-in-out infinite alternate;
+  }
+  :root[data-theme="dark"] .hero::before { opacity: .75; }
+  @keyframes drift { to { background-position: 30% 20%, 70% 0%; } }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--nle-muted); margin: 0; }
+  .title svg { color: var(--nle-fg); opacity: .7; }
+  .hero-main { display: flex; align-items: flex-end; gap: 14px; margin-top: 6px; }
+  .temp {
+    display: inline-flex; align-items: flex-start; font-size: 56px; line-height: .95; font-weight: 400; letter-spacing: -0.02em;
+  }
+  .temp .unit { font-size: 22px; font-weight: 400; margin: 6px 0 0 2px; color: var(--nle-muted); letter-spacing: 0; }
+  .temp .dec { font-size: 32px; margin-top: 4px; }
+  /* rolling digits */
+  .roll { display: inline-block; height: 1em; overflow: hidden; line-height: 1; }
+  .roll > span { display: flex; flex-direction: column; transition: transform 520ms var(--nle-spring); }
+  .roll > span > i { font-style: normal; height: 1em; }
+  .hero-side { padding-bottom: 6px; display: grid; gap: 2px; font-size: 14px; color: var(--nle-muted); }
+  .hero-side b { color: var(--nle-fg); font-weight: 500; }
+  .chip-t { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border-radius: 999px; background: var(--nle-well); color: var(--nle-fg); font-weight: 500; }
+  .chip-t i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgb(0 0 0 / .08) inset; }
+  .progress { margin-top: 14px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 12px; color: var(--nle-muted); }
+  .bar { height: 6px; border-radius: 3px; background: var(--nle-well); overflow: hidden; position: relative; }
+  .bar > i { position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: 3px;
+    background: linear-gradient(90deg, var(--now), var(--next)); }
+  .bar > i::after { /* live shimmer: one soft pass every 4 s */
+    content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent);
+    transform: translateX(-100%); animation: shimmer 4s var(--nle-ease) infinite;
+  }
+  @keyframes shimmer { 40%, 100% { transform: translateX(100%); } }
+  .override {
+    margin-top: 12px; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 8px; border-radius: 10px; font-size: 13px;
+    background: color-mix(in srgb, var(--warning-color) 14%, transparent); color: var(--nle-fg);
+  }
+  .override svg { color: color-mix(in srgb, var(--warning-color) 80%, var(--nle-fg)); }
+  .override .b { margin-left: auto; min-height: 32px; padding: 0 10px; font-size: 13px; }
+
+  /* ---------- week ribbons ---------- */
+  .week { padding: 4px 0 8px; }
+  .axis { display: grid; grid-template-columns: var(--namew) 1fr var(--tailw); gap: 12px; padding: 0 16px; }
+  .ticks { position: relative; height: 16px; font-size: 11px; color: var(--nle-muted); }
+  .ticks span { position: absolute; transform: translateX(-50%); }
+  .ticks span:first-child { transform: none; } .ticks span:last-child { transform: translateX(-100%); }
+  .day { --namew: 96px; --tailw: 64px; }
+  .row {
+    width: 100%; border: 0; background: none; text-align: left; padding: 7px 16px; min-height: 48px;
+    display: grid; grid-template-columns: var(--namew) 1fr var(--tailw); align-items: center; gap: 12px;
+    transition: background-color 150ms;
+  }
+  .row:hover { background: var(--nle-hover); }
+  .row:active .ribbon { transform: scale(.995); }
+  .name { font-size: 14px; font-weight: 500; display: grid; line-height: 1.2; }
+  .name small { font-size: 12px; font-weight: 400; color: var(--nle-muted); }
+  .range { font-size: 12px; color: var(--nle-muted); text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+  .range svg { transition: transform 240ms var(--nle-ease); opacity: .7; }
+  .day.open .range svg { transform: rotate(90deg); }
+  .ribbon {
+    position: relative; height: 28px; display: flex; gap: 2px; min-width: 0;
+    transition: transform 150ms var(--nle-ease);
+  }
+  .seg {
+    flex: var(--w) 1 0; min-width: 2px; border-radius: 3px; background: var(--c); color: var(--nle-seg-text);
+    display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 500; letter-spacing: .01em;
+    overflow: hidden; white-space: nowrap; position: relative;
+  }
+  .seg:first-child { border-radius: 8px 3px 3px 8px; } .seg:last-child { border-radius: 3px 8px 8px 3px; }
+  .seg.past { filter: saturate(.35); opacity: .55; }
+  :root[data-theme="dark"] .seg.past { opacity: .45; }
+  .seg.cur { justify-content: flex-end; padding-right: 8px; box-shadow: 0 0 0 1.5px var(--nle-surface), 0 0 0 3px var(--c); z-index: 1; }
+  .now-mark { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--nle-fg); box-shadow: 0 0 0 2px var(--nle-surface); z-index: 2; }
+  .now-mark::before { content: ""; position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--nle-fg); box-shadow: 0 0 0 2px var(--nle-surface); }
+  .now-mark::after { /* gentle ping, 1 pulse / 3 s */
+    content: ""; position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--nle-fg);
+    animation: ping 3s var(--nle-ease) infinite;
+  }
+  @keyframes ping { 0% { transform: scale(1); opacity: .35; } 60%, 100% { transform: scale(2.6); opacity: 0; } }
+  .day + .day .row { border-top: 1px solid transparent; }
+  .detail { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows 280ms var(--nle-ease); }
+  .day.open .detail { grid-template-rows: 1fr; }
+  .detail > div { overflow: hidden; }
+  .sps { list-style: none; margin: 0; padding: 4px 16px 12px calc(16px + var(--namew) + 12px); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sp { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 4px; border-radius: 999px; background: var(--nle-well); font-size: 13px; }
+  .sp .t { padding: 2px 7px; border-radius: 999px; background: var(--c); color: var(--nle-seg-text); font-weight: 500; font-size: 12px; }
+  .sp.past { opacity: .5; }
+  .sps .edit-li { flex: 1 0 100%; display: flex; justify-content: flex-end; }
+  .sps .b { min-height: 36px; font-size: 13px; }
+  .card-glance { container: card / inline-size; }
+  @container card (max-width: 520px) {
+    .day { --namew: 1fr; --tailw: auto; }
+    .row { grid-template-columns: 1fr auto; grid-template-areas: "name range" "rib rib"; row-gap: 6px; padding: 8px 16px; }
+    .name { grid-area: name; display: flex; gap: 6px; align-items: baseline; } .range { grid-area: range; } .ribbon { grid-area: rib; }
+    .axis { grid-template-columns: 1fr; } .axis > :not(.ticks) { display: none; }
+    .sps { padding: 4px 16px 12px; } /* --namew is 1fr here, so the wide calc() would be invalid */
+    .temp { font-size: 52px; }
+  }
+
+  /* ---------- editor list (one row expanded) ---------- */
+  .ed-head { display: flex; align-items: center; gap: 4px; padding: 10px 8px 4px 16px; }
+  .ed-head h3 { margin: 0; font-size: 18px; font-weight: 500; flex: 1; }
+  .days-strip { display: flex; gap: 4px; padding: 6px 12px 10px; }
+  .dchip { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 12px; background: none; display: grid; place-items: center; gap: 0; padding: 4px 0 2px; position: relative; font-size: 13px; color: var(--nle-muted); transition: background-color 150ms, transform 160ms var(--nle-spring); }
+  .dchip:active { transform: scale(.94); }
+  .dchip .mini { width: 70%; height: 4px; border-radius: 2px; display: flex; gap: 1px; overflow: hidden; }
+  .dchip .mini i { flex: var(--w) 1 0; background: var(--c); }
+  .dchip.on { background: var(--nle-tonal); color: var(--nle-accent); font-weight: 600; }
+  .dchip.edited::after { content: ""; position: absolute; top: 5px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--warning-color); box-shadow: 0 0 0 2px var(--nle-surface); }
+  .ed-list { list-style: none; margin: 0; padding: 0 8px 8px; display: grid; gap: 2px; }
+  .er { border-radius: 14px; transition: background-color 200ms; }
+  .er > button { width: 100%; min-height: 52px; border: 0; background: none; border-radius: 14px; display: grid; grid-template-columns: 56px 1fr auto 20px; align-items: center; gap: 12px; padding: 0 12px 0 10px; text-align: left; }
+  .er > button:hover { background: var(--nle-hover); }
+  .er .time { font-size: 15px; font-weight: 500; }
+  .er .tempbar { height: 8px; border-radius: 4px; background: var(--nle-well); position: relative; }
+  .er .tempbar i { position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: 4px; background: var(--c); }
+  .er .tv { min-width: 56px; text-align: right; font-size: 15px; font-weight: 500; }
+  .er .chev { opacity: .5; transition: transform 240ms var(--nle-ease); }
+  .er.edited .time::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--warning-color); vertical-align: middle; }
+  .er.open { background: var(--nle-well); }
+  .er.open .chev { transform: rotate(90deg); }
+  .er-body { padding: 4px 12px 12px; display: grid; gap: 10px; }
+  .stepper { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px; height: 56px; padding: 4px; border-radius: 16px; background: var(--nle-surface); border: 1px solid var(--nle-line); }
+  .stepper button { height: 48px; border: 0; border-radius: 12px; background: var(--nle-well); display: grid; place-items: center; color: var(--nle-fg); transition: transform 140ms var(--nle-spring), background-color 140ms; }
+  .stepper button:active { transform: scale(.9); background: var(--nle-press); }
+  .stepper .val { text-align: center; display: grid; line-height: 1.1; }
+  .stepper .val b { font-size: 22px; font-weight: 500; }
+  .stepper .val small { font-size: 11px; color: var(--nle-muted); }
+  .stepper.tempstep { background: linear-gradient(90deg, color-mix(in oklab, var(--c) 30%, var(--nle-surface)), var(--nle-surface) 70%); }
+  .er-actions { display: flex; justify-content: space-between; }
+  .carry { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 18px; font-size: 12px; color: var(--nle-muted); }
+  .ed-foot { display: flex; gap: 8px; align-items: center; padding: 10px 12px 12px; border-top: 1px solid var(--nle-line);
+    background: color-mix(in srgb, var(--nle-surface) 80%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .ed-foot .grow { flex: 1; }
+  .badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; font-size: 12px; font-weight: 600; background: var(--text-primary-color); color: var(--nle-accent); }
+
+  /* ---------- review sheet ---------- */
+  .sheet { border-radius: 20px 20px var(--nle-radius) var(--nle-radius); box-shadow: 0 -1px 0 var(--nle-line), 0 12px 40px rgb(0 0 0 / .18); }
+  .grabber { width: 36px; height: 4px; border-radius: 2px; background: var(--nle-line); margin: 8px auto 4px; }
+  .rv { padding: 8px 16px 12px; display: grid; gap: 12px; }
+  .rv h3 { margin: 0; font-size: 20px; font-weight: 500; display: flex; align-items: baseline; gap: 8px; }
+  .rv h3 small { font-size: 14px; color: var(--nle-muted); font-weight: 400; }
+  .note { display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.4;
+    background: color-mix(in srgb, var(--info-color) 10%, transparent); }
+  .note svg { color: var(--info-color); margin-top: 1px; }
+  .diff { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--nle-line); border-radius: 14px; overflow: hidden; }
+  .diff li { display: grid; grid-template-columns: 28px 64px 1fr; align-items: center; gap: 8px; padding: 10px 12px; font-size: 14px; }
+  .diff li + li { border-top: 1px solid var(--nle-line); }
+  .kind { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--nle-well); color: var(--nle-muted); }
+  .kind.add { background: color-mix(in srgb, var(--nle-accent) 14%, transparent); color: var(--nle-accent); }
+  .diff .when { font-weight: 500; display: grid; line-height: 1.15; } .diff .when small { font-weight: 400; color: var(--nle-muted); font-size: 12px; }
+  .chg { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--c, var(--nle-well)); color: var(--nle-seg-text); font-size: 13px; font-weight: 500; }
+  .pill.plain { background: var(--nle-well); color: var(--nle-fg); }
+  .pill.old { opacity: .55; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .chg svg { color: var(--nle-muted); width: 16px; height: 16px; }
+  details.tech { border-radius: 12px; background: var(--nle-well); }
+  details.tech summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; font-size: 13px; color: var(--nle-muted); cursor: pointer; }
+  details.tech summary::-webkit-details-marker { display: none; }
+  details.tech summary .meta { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-family: var(--code-font-family); font-size: 11px; }
+  details.tech pre { margin: 0; padding: 0 12px 12px; font: 11px/1.5 var(--code-font-family); color: var(--nle-muted); white-space: pre-wrap; }
+  .rv-foot { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* ---------- ramp legend ---------- */
+  .legend { padding: 14px 16px 16px; display: grid; gap: 8px; }
+  .legend .scale { display: flex; gap: 2px; height: 28px; }
+  .legend .scale i { flex: 1; border-radius: 3px; background: var(--c); color: var(--nle-seg-text); font: 500 10.5px/28px var(--ha-font-family-body); font-style: normal; text-align: center; }
+  .legend .scale i:first-child { border-radius: 8px 3px 3px 8px; } .legend .scale i:last-child { border-radius: 3px 8px 8px 3px; }
+  .legend p { margin: 0; font-size: 12px; color: var(--nle-muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: 0ms !important; }
+  }
+  [data-static] *, [data-static] *::before, [data-static] *::after { animation-play-state: paused !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- mdi path data (Pictogrammers, Apache-2.0); in HA use <ha-svg-icon .path=${mdiX}> from @mdi/js -->
+  <symbol id="clock" viewBox="0 0 24 24"><path d="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.16L11,13V7H12.5Z"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M19,13H5V11H19V13Z"/></symbol>
+  <symbol id="del" viewBox="0 0 24 24"><path d="M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M12.5,8C9.85,8 7.45,9 5.6,10.6L2,7V16H11L7.38,12.38C8.77,11.22 10.54,10.5 12.5,10.5C16.04,10.5 19.05,12.81 20.1,16L22.47,15.22C21.08,11.03 17.15,8 12.5,8Z"/></symbol>
+  <symbol id="redo" viewBox="0 0 24 24"><path d="M18.4,10.6C16.55,9 14.15,8 11.5,8C6.85,8 2.92,11.03 1.54,15.22L3.9,16C4.95,12.81 7.95,10.5 11.5,10.5C13.45,10.5 15.23,11.22 16.62,12.38L13,16H22V7L18.4,10.6Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M12,4.5C17,4.5 21.27,7.61 23,12C21.27,16.39 17,19.5 12,19.5C7,19.5 2.73,16.39 1,12C2.73,7.61 7,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C15.76,17.5 19.17,15.36 20.82,12C19.17,8.64 15.76,6.5 12,6.5C8.24,6.5 4.83,8.64 3.18,12Z"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"/></symbol>
+  <symbol id="carry" viewBox="0 0 24 24"><path d="M19,15L13,21L11.58,19.58L15.17,16H4V4H6V14H15.17L11.58,10.42L13,9L19,15Z"/></symbol>
+</svg>
+
+<div class="stage">
+  <section>
+    <p class="label">Glance card</p>
+    <ha-card class="card-glance" id="glance"></ha-card>
+    <p class="label" style="margin-top:16px">Temperature ramp</p>
+    <div class="ha-card legend" id="legend"></div>
+  </section>
+  <section>
+    <p class="label">Editor, one setpoint expanded</p>
+    <div class="ha-card" id="editor"></div>
+  </section>
+  <section>
+    <p class="label">Review sheet</p>
+    <div class="ha-card sheet" id="review"></div>
+  </section>
+</div>
+
+<script>
+const dark = new URLSearchParams(location.search).get("theme") === "dark";
+if (dark) document.documentElement.dataset.theme = "dark";
+if (new URLSearchParams(location.search).has("static")) document.documentElement.dataset.static = "";
+
+/* ---------------- temperature ramp ----------------
+   Five OKLCH anchors, interpolated in OKLab (so the cool->warm path passes through a near-neutral, never green).
+   Hue carries direction (blue = cooler, orange/red = warmer, safe for red-green CVD); numbers are always shown.
+   Dark theme: same hues, lower lightness, white labels. */
+const ANCHORS = {
+  light: [[16, .80, .095, 248], [18.5, .86, .060, 228], [20, .91, .030, 95], [21.5, .85, .105, 72], [23.5, .76, .150, 40]],
+  dark:  [[16, .50, .110, 252], [18.5, .52, .075, 232], [20, .47, .022, 250], [21.5, .55, .110, 62], [23.5, .52, .150, 32]],
+};
+function tempColor(t) {
+  const a = ANCHORS[dark ? "dark" : "light"];
+  t = Math.min(a[a.length - 1][0], Math.max(a[0][0], t));
+  let i = 0; while (i < a.length - 2 && t > a[i + 1][0]) i++;
+  const [t0, l0, c0, h0] = a[i], [t1, l1, c1, h1] = a[i + 1];
+  const f = (t - t0) / (t1 - t0);
+  const lab = (l, c, h) => [l, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)];
+  const p = lab(l0, c0, h0), q = lab(l1, c1, h1);
+  const m = p.map((v, k) => v + (q[k] - v) * f);
+  return `oklab(${m[0].toFixed(3)} ${m[1].toFixed(4)} ${m[2].toFixed(4)})`;
+}
+
+/* ---------------- fictional schedule ---------------- */
+const H = (h, m = 0) => h * 3600 + m * 60;
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const week = [
+  [[0, 18], [H(6, 15), 21.5], [H(8, 30), 19], [H(12), 20], [H(13, 30), 19], [H(17, 30), 22], [H(22, 15), 18]],
+  [[0, 18], [H(5, 45), 22.5], [H(7, 45), 21.5], [H(8, 45), 20.5], [H(9, 45), 19.5], [H(17, 45), 22], [H(22), 19], [H(23), 18]],
+  [[0, 18], [H(6, 15), 21.5], [H(8, 30), 18.5], [H(17), 21], [H(18, 30), 22], [H(22, 30), 18]],
+  [[0, 18], [H(6, 15), 21.5], [H(8, 30), 19], [H(16, 45), 22], [H(22, 15), 18]],
+  [[0, 18], [H(6, 15), 21.5], [H(8, 30), 19.5], [H(15), 22.5], [H(18), 22], [H(23), 18.5]],
+  [[0, 18.5], [H(8), 20], [H(10), 21.5], [H(13), 22], [H(19), 21], [H(23, 30), 18.5]],
+  [[0, 18.5], [H(8, 30), 20.5], [H(11), 22], [H(18), 21], [H(22, 30), 18]],
+];
+const today = 1, nowS = H(14, 5);
+const fmt = (s) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`;
+const deg = (t) => `${t}°`;
+const ico = (id, cls = "") => `<svg class="i ${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const segsOf = (d) => week[d].map(([s, t], i, a) => ({ s, e: i + 1 < a.length ? a[i + 1][0] : 86400, t }));
+
+/* ---------------- glance ---------------- */
+function rollingTemp(t) {
+  const [int, dec] = String(t.toFixed(1)).split(".");
+  const col = (d) => `<span class="roll"><span style="transform:translateY(-${d}em)">${[...Array(10).keys()].map((n) => `<i>${n}</i>`).join("")}</span></span>`;
+  return `<span class="temp num" aria-label="${t} degrees">${[...int].map((d) => col(+d)).join("")}<span class="dec">.${col(+dec)}</span><span class="unit">°C</span></span>`;
+}
+function ribbon(d, isToday) {
+  const segs = segsOf(d);
+  return `<span class="ribbon" aria-hidden="true">
+    ${segs.map((g) => {
+      const w = (g.e - g.s) / 86400, cls = isToday ? (g.e <= nowS ? "past" : g.s <= nowS ? "cur" : "") : "";
+      return `<span class="seg ${cls}" style="--w:${w};--c:${tempColor(g.t)}"><span>${deg(g.t)}</span></span>`;
+    }).join("")}
+    ${isToday ? `<span class="now-mark" style="left:${(nowS / 86400) * 100}%"></span>` : ""}
+  </span>`;
+}
+function glance() {
+  const segs = segsOf(today), cur = segs.find((g) => g.s <= nowS && nowS < g.e), next = segs[segs.indexOf(cur) + 1];
+  const p = (nowS - cur.s) / (cur.e - cur.s), left = cur.e - nowS;
+  const days = Array.from({ length: 7 }, (_, i) => (today + i) % 7);
+  return `
+  <div class="hero" style="--now:${tempColor(cur.t)};--next:${tempColor(next.t)}">
+    <div class="hero-top">
+      <h2 class="title">${ico("clock", "sm")}Heating schedule</h2>
+      <button class="b icon" aria-label="Edit schedule">${ico("pencil")}</button>
+    </div>
+    <div class="hero-main">
+      ${rollingTemp(cur.t)}
+      <div class="hero-side num">
+        <span>until <b>${fmt(cur.e)}</b></span>
+        <span>then <span class="chip-t" style="--c:${tempColor(next.t)}"><i></i>${deg(next.t)}</span></span>
+      </div>
+    </div>
+    <div class="progress num" role="progressbar" aria-label="Time until next change" aria-valuenow="${Math.round(p * 100)}" aria-valuemin="0" aria-valuemax="100">
+      <span>${fmt(cur.s)}</span><span class="bar" style="--p:${(p * 100).toFixed(1)}%"><i></i></span><span>in ${Math.floor(left / 3600)} h ${Math.round(left / 60) % 60} min</span>
+    </div>
+    <div class="override" role="note">${ico("info", "sm")}<span>Manual override: <b>21°</b> now, schedule says ${deg(cur.t)}</span></div>
+  </div>
+  <div class="week">
+    <div class="axis day"><span></span><span class="ticks num"><span style="left:0">00</span><span style="left:25%">06</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></span><span></span></div>
+    ${days.map((d, i) => {
+      const ts = week[d].map((x) => x[1]), open = i === 0;
+      return `<div class="day ${open ? "open" : ""}">
+        <button class="row" aria-expanded="${open}">
+          <span class="name">${i === 0 ? "Today" : i === 1 ? "Tomorrow" : FULL[d]}<small>${i < 2 ? DAYS[d] : ""}</small></span>
+          ${ribbon(d, i === 0)}
+          <span class="range num">${Math.min(...ts)}–${Math.max(...ts)}°${ico("chev", "sm")}</span>
+        </button>
+        ${open ? `<div class="detail"><div><ol class="sps num">
+          ${week[d].slice(1).map(([s, t]) => `<li class="sp ${s <= nowS ? "past" : ""}" style="--c:${tempColor(t)}"><span class="t">${deg(t)}</span>${fmt(s)}</li>`).join("")}
+          <li class="edit-li"><button class="b tonal">${ico("pencil", "sm")}Edit today</button></li>
+        </ol></div></div>` : ""}
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+/* ---------------- editor ---------------- */
+function editor() {
+  const d = today, rows = week[d].slice(1);
+  return `
+  <div class="ed-head">
+    <h3>Edit Tuesday</h3>
+    <button class="b icon" aria-label="Undo">${ico("undo")}</button>
+    <button class="b icon" aria-label="Redo" disabled style="opacity:.35">${ico("redo")}</button>
+    <button class="b icon" aria-label="Copy day to…">${ico("copy")}</button>
+    <button class="b icon" aria-label="Close editor">${ico("close")}</button>
+  </div>
+  <div class="days-strip" role="tablist">
+    ${DAYS.map((n, i) => `<button class="dchip ${i === d ? "on" : ""} ${i === d ? "edited" : ""}" role="tab" aria-selected="${i === d}">
+      ${n}<span class="mini">${segsOf(i).map((g) => `<i style="--w:${g.e - g.s};--c:${tempColor(g.t)}"></i>`).join("")}</span></button>`).join("")}
+  </div>
+  <div class="carry">${ico("carry", "sm")}<span class="num">00:00 · 18° carried over from Monday</span></div>
+  <ol class="ed-list num">
+    ${rows.map(([s, t], i) => {
+      const open = i === 1, tt = open ? 23 : t, pct = ((tt - 16) / 8) * 100;
+      return `<li class="er ${open ? "open edited" : ""}" style="--c:${tempColor(tt)}">
+        <button aria-expanded="${open}"><span class="time">${fmt(s)}</span><span class="tempbar" style="--p:${pct}%"><i></i></span><span class="tv">${deg(tt)}</span><span class="chev">${ico("chev", "sm")}</span></button>
+        ${open ? `<div class="er-body">
+          <div class="stepper"><button aria-label="15 minutes earlier">${ico("minus")}</button><span class="val"><b>${fmt(s)}</b><small>start · 15 min steps</small></span><button aria-label="15 minutes later">${ico("plus")}</button></div>
+          <div class="stepper tempstep"><button aria-label="Half a degree cooler">${ico("minus")}</button><span class="val"><b>23.0°</b><small>was 22.5°</small></span><button aria-label="Half a degree warmer">${ico("plus")}</button></div>
+          <div class="er-actions"><button class="b danger">${ico("del", "sm")}Remove</button><button class="b">Done</button></div>
+        </div>` : ""}
+      </li>`;
+    }).join("")}
+  </ol>
+  <div class="ed-foot">
+    <button class="b tonal">${ico("plus", "sm")}Add</button>
+    <span class="grow"></span>
+    <button class="b">Discard</button>
+    <button class="b filled">Review <span class="badge">3</span></button>
+  </div>`;
+}
+
+/* ---------------- review ---------------- */
+function review() {
+  const pill = (t, cls = "") => `<span class="pill ${cls}" style="--c:${tempColor(t)}">${deg(t)}</span>`;
+  return `
+  <div class="grabber"></div>
+  <div class="rv">
+    <h3>Review changes <small class="num">3 on Tuesday</small></h3>
+    <div class="note">${ico("eye", "sm")}<span><b>Preview only.</b> Nothing has been sent to the thermostat; this shows the request that would be made.</span></div>
+    <ol class="diff num">
+      <li><span class="kind">${ico("pencil", "sm")}</span><span class="when">05:45<small>Tue</small></span><span class="chg">${pill(22.5, "old")}${ico("arrow")}${pill(23)}</span></li>
+      <li><span class="kind">${ico("clock", "sm")}</span><span class="when">07:45<small>Tue</small></span><span class="chg"><span class="pill plain old">07:45</span>${ico("arrow")}<span class="pill plain">07:30</span></span></li>
+      <li><span class="kind add">${ico("plus", "sm")}</span><span class="when">13:45<small>Tue · new</small></span><span class="chg">${pill(19.5)}</span></li>
+    </ol>
+    <p style="margin:0;font-size:12px;color:var(--nle-muted)">Every other entry is byte-identical to the current schedule.</p>
+    <details class="tech"><summary>${ico("chev", "sm")}Request details<span class="meta">PUT · 7.4 kB · sha256 3f9a…</span></summary>
+<pre>{ "schedule": { "ver": 2, "days": { "1": { "2": { "temp": 23, "time": 20700, … } } } } }</pre></details>
+    <div class="rv-foot"><button class="b">Back to editing</button><button class="b filled">Done</button></div>
+  </div>`;
+}
+
+function legend() {
+  const ts = [16.5, 17, 17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21, 21.5, 22, 22.5, 23];
+  return `<div class="scale num">${ts.map((t) => `<i style="--c:${tempColor(t)}">${t % 1 ? "" : t + "°"}</i>`).join("")}</div>
+  <p>OKLab-interpolated, blue → neutral sand → amber → coral. No green. Same hues in dark theme at lower lightness with white labels.</p>`;
+}
+
+document.getElementById("glance").innerHTML = glance();
+document.getElementById("editor").innerHTML = editor();
+document.getElementById("review").innerHTML = review();
+document.getElementById("legend").innerHTML = legend();
+/* label only segments that fit their text with 6 px either side (the real card does this from measured width) */
+const fit = () => document.querySelectorAll(".ribbon .seg").forEach((s) => {
+  const l = s.querySelector("span"); if (!l) return;
+  l.style.visibility = l.offsetWidth + 12 > s.clientWidth ? "hidden" : "";
+});
+fit(); addEventListener("resize", fit);
+
+/* rolling digits demo: click the big temperature to step to the next setpoint */
+document.getElementById("glance").addEventListener("click", (e) => {
+  if (!e.target.closest(".temp")) return;
+  const el = document.querySelector(".temp"); const v = Math.round((Math.random() * 6 + 17) * 2) / 2;
+  el.outerHTML = rollingTemp(v);
+});
+</script>
+</body>
+</html>

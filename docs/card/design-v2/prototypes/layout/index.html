@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schedule card: adaptive layout wireframe</title>
+<!--
+  Static layout wireframe for docs/card/design-v2/layout.md.
+  Plain HTML/CSS/JS, no build. Open from a static server, e.g.
+    npx -y http-server docs/card/design-v2/prototypes/layout -p 8123
+  then index.html?state=glance|track|sheet|full|week   (&tier= is derived from the card width)
+  The card itself only uses CONTAINER queries. Only the overlay choice (sheet vs popover)
+  reads the viewport, because overlays live in the top layer, not in the card.
+  All schedule values are invented.
+-->
+<style>
+  :root {
+    --bg: #eef0f3; --card: #fff; --text: #1d1d1f; --muted: #6b7280; --line: #e3e5e8;
+    --accent: #0a84ff; --warn: #ff9f0a;
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    /* critically damped spring, 240 ms, precomputed to linear(): zero-KB "framer feel" */
+    --spring: linear(0, .13 4%, .43 12%, .69 21%, .86 31%, .95 43%, .99 58%, 1);
+    font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text);
+  }
+  body { margin: 0; background: var(--bg); }
+  .page { padding: 8px; }
+  .card {
+    container: card / inline-size;
+    background: var(--card); border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.04);
+    padding: 14px 0 10px; overflow: clip;
+  }
+  .note {
+    font: 600 10px/1.2 ui-monospace, Menlo, monospace; color: #b4236b; background: #fde7f1;
+    border-radius: 4px; padding: 2px 5px; display: inline-block;
+  }
+  /* ---------- header ("now" line) ---------- */
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 0 14px 8px; }
+  .eyebrow { font-size: .8rem; color: var(--muted); }
+  .now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .big { font-size: 1.9rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.05; }
+  .next { color: var(--muted); }
+  .next b { color: var(--text); }
+  .btn { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: none; font: inherit; color: inherit; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.ghost { border-color: transparent; }
+  .btn.round { padding: 0; width: 56px; height: 56px; border-radius: 28px; font-size: 1.6rem; }
+  /* ---------- axis ---------- */
+  .axis { position: relative; height: 16px; margin: 0 14px 2px calc(14px + var(--label-w)); font-size: .7rem; color: var(--muted); }
+  .axis span { position: absolute; transform: translateX(-50%); }
+  .axis span:first-child { transform: none; } .axis span:last-child { transform: translateX(-100%); }
+  /* ---------- day rows ---------- */
+  .card { --label-w: 0px; --strip-h: 12px; }
+  .days { list-style: none; margin: 0; padding: 0; }
+  .day { padding: 6px 14px; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name meta" "strip strip"; gap: 4px 8px; align-items: center; }
+  .day + .day { border-top: 1px solid var(--line); }
+  .dname { grid-area: name; font-weight: 550; }
+  .meta { grid-area: meta; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+  .strip {
+    grid-area: strip; position: relative; display: flex; height: var(--strip-h); border-radius: calc(var(--strip-h) / 3);
+    overflow: hidden; transition: height 240ms var(--spring), border-radius 240ms var(--spring);
+  }
+  .seg { min-width: 0; background: var(--c); display: flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 650; color: #1d1d1f; overflow: hidden; white-space: nowrap; box-shadow: inset -1px 0 0 rgba(255,255,255,.6); }
+  .seg .lbl { display: none; }
+  .nowline { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
+  .more { margin: 4px 14px 0; }
+  /* expanded day = "track" */
+  .day.open { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+  .day.open .strip { --strip-h: 64px; height: 64px; border-radius: 12px; overflow: visible; }
+  .day.open .seg:first-child { border-radius: 12px 0 0 12px; } .day.open .seg:last-of-type { border-radius: 0 12px 12px 0; }
+  .day.open .seg .lbl { display: block; font-size: .85rem; }
+  .seg.sel { outline: 3px solid var(--text); outline-offset: -3px; position: relative; z-index: 1; }
+  .pin { position: absolute; top: -5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--text); }
+  .chips { grid-column: 1 / -1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 6px 0 2px; scroll-snap-type: x proximity; }
+  .chip { flex: none; scroll-snap-align: start; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid var(--line); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .9rem; }
+  .chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .chip.sel { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); font-weight: 600; }
+  .row-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+
+  /* ---------- container tiers ---------- */
+  /* XS < 320: thin label-free strip, one line of text */
+  @container card (max-width: 319px) {
+    .big { font-size: 1.6rem; }
+    .hdr-edit { display: none; }
+    .axis { display: none; }
+  }
+  /* S 320-519: stacked rows, strip 20px, axis shown once */
+  @container card (min-width: 320px) {
+    .card, .days { --strip-h: 20px; }
+    .strip { height: 20px; }
+  }
+  /* M >= 520: label | strip | meta on one line */
+  @container card (min-width: 520px) {
+    .card, .days, .axis { --label-w: 96px; }
+    .axis { margin-right: calc(14px + 120px); }
+    .day { grid-template-columns: 84px 1fr 120px; grid-template-areas: "name strip meta"; }
+    .strip { height: 28px; }
+    .seg .lbl { display: block; }
+    .day.open .chips, .day.open .row-actions, .pop { grid-column: 2 / 3; }
+  }
+  /* L >= 900: week board with hour grid + side inspector */
+  @container card (min-width: 900px) {
+    .board { display: grid; grid-template-columns: 1fr 0px; transition: grid-template-columns 260ms var(--spring); }
+    .board.inspecting { grid-template-columns: 1fr 300px; }
+    .day { grid-template-columns: 96px 1fr 120px; }
+    .strip { height: 34px; }
+    .gridlines { position: absolute; inset: 0 calc(14px + 120px + 8px) 0 calc(14px + 96px + 8px); pointer-events: none;
+      background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 24)); opacity: .7; }
+  }
+  .board { position: relative; }
+  .inspector-side { display: none; }
+  @container card (min-width: 900px) { .inspector-side { display: block; border-left: 1px solid var(--line); padding: 4px 16px; overflow: hidden; } .pop { display: none !important; } }
+
+  /* ---------- inspector (same content in 3 hosts: sheet / popover / side panel) ---------- */
+  .insp h3 { margin: 0; font-size: 1rem; }
+  .insp .range { color: var(--muted); font-size: .85rem; }
+  .tempctl { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; margin: 12px 0 4px; }
+  .tempval { text-align: center; font-size: 2.4rem; font-weight: 700; letter-spacing: -.02em; border-radius: 14px; padding: 4px 0; background: var(--c); }
+  .scrub { height: 44px; border-radius: 22px; border: 1px dashed var(--muted); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .8rem; margin: 6px 0 10px; }
+  .timectl { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .timectl b { font-size: 1.2rem; }
+  .insp-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .insp-actions .btn.primary { flex: 1; }
+
+  /* popover host (M tier): anchored under the selected segment, inside the flow for the mock */
+  .pop { grid-column: 1 / -1; margin-top: 8px; padding: 14px; border-radius: 16px; background: var(--card); box-shadow: 0 12px 36px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.05); position: relative; width: 300px; box-sizing: border-box; margin-left: max(0px, min(calc(var(--cx) - 150px), calc(100% - 300px))); }
+  .pop::before { content: ""; position: absolute; top: -7px; left: calc(50% - 7px); width: 14px; height: 14px; background: var(--card); transform: rotate(45deg); box-shadow: -1px -1px 0 rgba(0,0,0,.05); }
+  @container card (max-width: 519px) { .pop { display: none; } }
+
+  /* sheet host (phone viewport): scroll-snap detents */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.28); }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 32px rgba(0,0,0,.2); padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .grabber { width: 40px; height: 5px; border-radius: 3px; background: #c7c9cc; margin: 0 auto 10px; }
+  .detent-hint { position: absolute; right: 12px; top: 8px; }
+
+  /* full-screen phone editor */
+  .full { position: fixed; inset: 0; background: var(--card); display: grid; grid-template-rows: auto auto 1fr auto; }
+  .full .top { display: flex; align-items: center; gap: 4px; padding: 8px 8px 4px; }
+  .full .top h2 { flex: 1; margin: 0; font-size: 1.15rem; text-align: center; }
+  .full .trackwrap { padding: 4px 14px 8px; border-bottom: 1px solid var(--line); }
+  .full .list { overflow: auto; padding: 6px 10px; }
+  .lrow { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 10px; min-height: 52px; padding: 0 8px; border-radius: 12px; }
+  .lrow .t { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .lrow .bar { height: 10px; border-radius: 5px; background: var(--c); width: var(--w); }
+  .lrow .v { font-weight: 650; min-width: 52px; text-align: right; }
+  .lrow.edited .t::after { content: "•"; color: var(--warn); margin-left: 4px; }
+  .lrow.open { background: color-mix(in srgb, var(--accent) 6%, transparent); grid-template-columns: 1fr; padding: 8px; }
+  .full .bottom { border-top: 1px solid var(--line); padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+  .daybar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .daybar button { min-height: 44px; border: 0; border-radius: 12px; background: none; font: inherit; font-size: .85rem; position: relative; }
+  .daybar button.on { background: var(--text); color: #fff; font-weight: 600; }
+  .daybar button.ed::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+  .bottom .acts { display: flex; gap: 8px; } .bottom .acts .primary { flex: 1; }
+  .thumb { position: fixed; left: 0; right: 0; bottom: 0; height: 38%; background: linear-gradient(transparent, rgba(52,199,89,.10)); pointer-events: none; border-top: 1px dashed rgba(52,199,89,.6); }
+  .thumb span { position: absolute; left: 6px; top: 4px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="page"><div class="card" id="card"></div></div>
+<div id="overlay"></div>
+<script>
+// ---------- invented data (NOT the user's schedule) ----------
+const NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const WEEK = [
+  [[390, 20], [480, 18.5], [1020, 21], [1320, 17.5]],
+  [[360, 19.5], [405, 21.5], [480, 20.5], [540, 19], [1050, 21.5], [1290, 18.5], [1380, 17.5]],
+  [[390, 20], [480, 18.5], [1020, 21], [1110, 21.5], [1320, 17.5]],
+  [[390, 20], [480, 18.5], [720, 19.5], [810, 18.5], [1020, 21], [1320, 17.5]],
+  [[390, 20], [480, 18.5], [1020, 21.5], [1380, 18]],
+  [[480, 19], [600, 20.5], [840, 21], [1080, 21.5], [1380, 18]],
+  [[510, 19.5], [660, 21], [1140, 20.5], [1320, 17.5]],
+];
+const TODAY = 1, NOW = 14 * 60 + 10;
+const q = new URLSearchParams(location.search);
+let STATE = q.get("state") || "glance";
+if (STATE === "week" && innerWidth < 600) STATE = "sheet"; // phone viewport: the sheet hosts the inspector
+
+const color = (t) => { const k = Math.max(0, Math.min(1, (t - 17) / 6)); return `oklch(${0.86 - k * 0.06} ${0.09 + k * 0.05} ${230 - k * 185})`; };
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const f = (t) => `${t.toFixed(1).replace(".0", "")}°`;
+function segs(d) {
+  const prev = WEEK[(d + 6) % 7]; const carry = prev[prev.length - 1][1];
+  const sp = WEEK[d]; const out = [];
+  let start = 0, temp = carry;
+  for (const [m, t] of sp) { if (m > start) out.push({ start, end: m, temp }); start = m; temp = t; }
+  out.push({ start, end: 1440, temp });
+  return out;
+}
+function nowInfo() {
+  const s = segs(TODAY).find((x) => NOW >= x.start && NOW < x.end);
+  const nxt = segs(TODAY).find((x) => x.start >= s.end);
+  return { cur: s.temp, until: s.end, next: nxt ? nxt.temp : null };
+}
+const SEL_IDX = 4; // selected segment in the open day (Tue 09:00-17:30)
+const width = () => document.getElementById("card").getBoundingClientRect().width;
+
+function strip(d, open) {
+  const ss = segs(d);
+  const sg = ss.map((s, i) => `<div class="seg ${open && i === SEL_IDX ? "sel" : ""}" style="flex:${s.end - s.start};--c:${color(s.temp)}"><span class="lbl">${((s.end - s.start) / 1440) * (width() - (width() >= 520 ? 230 : 28)) >= 38 ? f(s.temp) : ""}</span></div>`).join("");
+  const pins = open ? WEEK[d].map(([m]) => `<span class="pin" style="left:${(m / 1440) * 100}%"></span>`).join("") : "";
+  const nl = d === TODAY ? `<span class="nowline" style="left:${(NOW / 1440) * 100}%"></span>` : "";
+  return `<div class="strip" aria-hidden="true">${sg}${pins}${nl}</div>`;
+}
+function inspector(compact) {
+  const s = segs(TODAY)[SEL_IDX];
+  return `<div class="insp" style="--c:${color(s.temp)}">
+    <h3>${LONG[TODAY]} · ${hm(s.start)}–${hm(s.end)}</h3>
+    <div class="range">Setpoint 5 of ${WEEK[TODAY].length} · was ${f(19)}</div>
+    <div class="tempctl"><button class="btn round" aria-label="0.5 degrees cooler">−</button>
+      <div class="tempval" role="spinbutton" aria-valuenow="${s.temp}">${f(s.temp)}</div>
+      <button class="btn round" aria-label="0.5 degrees warmer">+</button></div>
+    <div class="scrub">hold + slide here · 24 px per 0.5°</div>
+    <div class="timectl"><span>Starts</span><button class="btn">−15</button><b>${hm(s.start)}</b><button class="btn">+15</button></div>
+    ${compact ? "" : `<div class="timectl"><span>Ends</span><span class="range">set by next setpoint · ${hm(s.end)}</span></div>`}
+    <div class="insp-actions"><button class="btn" aria-label="Previous setpoint">‹</button><button class="btn" aria-label="Next setpoint">›</button><button class="btn ghost">Delete</button><button class="btn primary">Done</button></div>
+  </div>`;
+}
+function dayRow(d, label, open, host) {
+  const ss = segs(d); const temps = ss.map((s) => s.temp);
+  const meta = d === TODAY ? `next ${f(nowInfo().next)} ${hm(nowInfo().until)}` : `${f(Math.min(...temps))}–${f(Math.max(...temps))}`;
+  let extra = "";
+  if (open) {
+    extra += `<div class="chips" role="listbox" aria-label="Setpoints">${WEEK[d].map(([m, t], i) => `<button class="chip ${i + 1 === SEL_IDX ? "sel" : ""}" role="option" style="--c:${color(t)}"><i></i>${hm(m)} ${f(t)}</button>`).join("")}</div>`;
+    if (host === "pop") extra += `<div class="pop" style="--cx:${((ss[SEL_IDX].start + ss[SEL_IDX].end) / 2880) * 100}%">${inspector(true)}</div>`;
+    extra += `<div class="row-actions"><button class="btn ghost">+ Add setpoint</button><button class="btn">Edit ${LONG[d]} ›</button></div>`;
+  }
+  return `<li class="day ${open ? "open" : ""}"><span class="dname">${label}</span><span class="meta">${meta}</span>${strip(d, open)}${extra}</li>`;
+}
+function render() {
+  const card = document.getElementById("card");
+  const w = width();
+  const tier = w < 320 ? "XS" : w < 520 ? "S" : w < 900 ? "M" : "L";
+  const phoneViewport = innerWidth < 600;
+  const n = nowInfo();
+  const openToday = ["track", "sheet", "week"].includes(STATE);
+  const host = STATE === "week" ? (tier === "L" ? "side" : phoneViewport ? "sheet" : "pop") : null;
+  const visible = (tier === "XS" || tier === "S") && STATE !== "week" ? 3 : 7;
+  const rows = [];
+  for (let i = 0; i < visible; i++) {
+    const d = (TODAY + i) % 7;
+    rows.push(dayRow(d, i === 0 ? "Today" : i === 1 ? "Tomorrow" : (tier === "XS" ? NAMES[d] : LONG[d]), i === 0 && openToday, host));
+  }
+  const ticks = (tier === "L" || tier === "M" ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24]).map((h) => `<span style="left:${(h / 24) * 100}%">${h}</span>`).join("");
+  card.innerHTML = `
+    <header><div><div class="eyebrow">Heating · scheduled <span class="note">${tier} · ${Math.round(w)}px card</span></div>
+      <div class="now"><span class="big">${f(n.cur)}</span><span class="next">until ${hm(n.until)}, then <b>${f(n.next)}</b></span></div></div>
+      <button class="btn hdr-edit">Edit week</button></header>
+    <div class="board ${host === "side" ? "inspecting" : ""}">
+      <div style="position:relative">
+        <div class="axis" aria-hidden="true">${ticks}</div>
+        ${tier === "L" ? `<div class="gridlines"></div>` : ""}
+        <ul class="days">${rows.join("")}</ul>
+        ${visible < 7 ? `<button class="btn ghost more" aria-expanded="false">Show ${7 - visible} more days</button>` : ""}
+      </div>
+      <aside class="inspector-side" aria-label="Selected setpoint">${host === "side" ? inspector(false) : ""}</aside>
+    </div>`;
+  card.querySelectorAll(".chip.sel").forEach((c) => { const r = c.parentElement; r.scrollLeft = c.offsetLeft - r.offsetLeft - (r.clientWidth - c.offsetWidth) / 2; });
+  const ov = document.getElementById("overlay");
+  if (STATE === "sheet") {
+    ov.innerHTML = `<div class="scrim"></div><div class="sheet" role="dialog" aria-label="Edit setpoint"><div class="grabber"></div><span class="note detent-hint">detent: peek (drag up = full day)</span>${inspector(true)}</div><div class="thumb"><span class="note">thumb zone</span></div>`;
+  }
+  if (STATE === "full") {
+    const ss = segs(TODAY);
+    const max = Math.max(...ss.map((s) => s.end - s.start));
+    ov.innerHTML = `<div class="full" role="dialog" aria-label="Edit Tuesday">
+      <div class="top"><button class="btn ghost" aria-label="Close">✕</button><h2>Tuesday</h2><button class="btn ghost" aria-label="Undo">↶</button><button class="btn ghost" aria-label="Redo">↷</button></div>
+      <div class="trackwrap"><ul class="days" style="--strip-h:56px"><li class="day open" style="padding:0;background:none">${strip(TODAY, true)}</li></ul></div>
+      <div class="list">${WEEK[TODAY].map(([m, t], i) => i + 1 === SEL_IDX
+        ? `<div class="lrow open edited" style="--c:${color(t)}">${inspector(true)}</div>`
+        : `<div class="lrow ${i === 1 ? "edited" : ""}" style="--c:${color(t)};--w:${Math.round(((ss[i + 1] ? ss[i + 1].end - ss[i + 1].start : 60) / max) * 100)}%"><span class="t">${hm(m)}</span><span class="bar"></span><span class="v">${f(t)}</span></div>`).join("")}</div>
+      <div class="bottom"><div class="daybar">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button class="${d === TODAY ? "on" : ""} ${d === 4 ? "ed" : ""}">${NAMES[d]}</button>`).join("")}</div>
+        <div class="acts"><button class="btn">+ Add</button><button class="btn">Copy to…</button><button class="btn primary">Review 2 changes</button></div></div>
+    </div><div class="thumb"><span class="note">thumb zone</span></div>`;
+  }
+}
+render();
+new ResizeObserver(render).observe(document.getElementById("card"));
+</script>
+</body>
+</html>
