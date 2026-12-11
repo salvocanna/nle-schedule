@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heating — production card, feel harness</title>
+<!-- Mounts the BUILT card (custom_components/nle_schedule/frontend) with sample data and a mock hass,
+     inside the same page shell as the prototype harness. Serve from the repo root:
+     python3 -m http.server 8732 --bind 127.0.0.1 -->
+<style>
+:root {
+  --primary-background-color: #f3f4f7; --card-background-color: #ffffff; --primary-text-color: #1d1d20;
+  --secondary-text-color: #6c6f76; --divider-color: rgba(0,0,0,.11); --primary-color: #0a84d6;
+  --state-climate-heat-color: #ff8100; --ha-card-border-radius: 14px; --ha-card-border-color: #e3e5ea;
+  color-scheme: light;
+}
+:root.dark {
+  --primary-background-color: #111214; --card-background-color: #1c1d20; --primary-text-color: #e9e9ec;
+  --secondary-text-color: #9a9ca3; --divider-color: rgba(255,255,255,.12); --primary-color: #3aa8f0;
+  --ha-card-border-color: #2a2b2f; color-scheme: dark;
+}
+html, body { margin: 0; background: var(--primary-background-color); color: var(--primary-text-color);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.top { position: sticky; top: 0; z-index: 5; height: 52px; display: flex; align-items: center; padding: 0 16px;
+  background: var(--primary-color); color: #fff; font-weight: 500; font-size: 1.05rem; }
+main { padding: 12px 8px 60vh; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#col { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.fake { background: var(--card-background-color); border: 1px solid var(--ha-card-border-color); border-radius: 14px;
+  padding: 14px 16px; color: var(--secondary-text-color); font-size: .9rem; }
+</style>
+</head>
+<body>
+<div class="top">Home</div>
+<main>
+  <div id="col">
+    <div class="fake">Hallway · lights</div>
+    <div id="cardslot"></div>
+    <div class="fake">Energy today · 4.2 kWh</div>
+    <div class="fake">Hallway · motion clear</div>
+  </div>
+</main>
+<script type="module">
+import "/custom_components/nle_schedule/frontend/nle-schedule-card.js";
+const params = new URLSearchParams(location.search);
+if (params.get("theme") === "dark") document.documentElement.classList.add("dark");
+const sample = await (await fetch("/docs/card/design-v4/sample-schedule.json")).json();
+const SHA = "a".repeat(64);
+window.__calls = [];
+const hass = {
+  user: { is_admin: true },
+  config: { time_zone: "Europe/London" },
+  states: {
+    "sensor.heating_schedule": { entity_id: "sensor.heating_schedule", state: "ok", attributes: { ...sample, config_entry_id: "entry1", sha256: SHA } },
+    "climate.heating": { entity_id: "climate.heating", state: "heat", attributes: { current_temperature: 20.4 } },
+  },
+  async callWS(msg) {
+    window.__calls.push(msg);
+    return { response: { sent: false, stale: false, changed_entries: [], would_send: { method: "PUT", path: "/schedule", body: "{}" }, would_send_bytes: 2, would_send_sha256: SHA } };
+  },
+};
+// Two shadow roots deep, as in a dashboard view.
+class Shell extends HTMLElement {
+  constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = "<style>:host{display:block}</style><slot></slot>"; }
+}
+customElements.define("mock-hui-view", Shell);
+const view = document.createElement("mock-hui-view");
+const wrap = document.createElement("div");
+view.shadowRoot.appendChild(wrap);
+const cardShell = document.createElement("div");
+cardShell.attachShadow({ mode: "open" });
+wrap.appendChild(cardShell);
+const card = document.createElement("nle-schedule-card");
+card.setConfig({ type: "custom:nle-schedule-card", entity: "sensor.heating_schedule", climate_entity: "climate.heating" });
+card.hass = hass;
+// Same fixed "now" as the prototype runs: Tuesday 07:10.
+card.liveContext = { ...card.live, weekMinute: 1 * 1440 + 7 * 60 + 10 };
+cardShell.shadowRoot.appendChild(card);
+document.getElementById("cardslot").appendChild(view);
+window.card = card;
+window.__ready = true;
+</script>
+</body>
+</html>

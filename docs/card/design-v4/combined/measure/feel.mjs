@@ -10,7 +10,8 @@ const { chromium, webkit } = require("../../../../../frontend/node_modules/playw
 
 const which = process.argv[2] ?? "chromium";
 const THROTTLE = which === "chromium" ? Number(process.env.THROTTLE ?? 4) : 1;
-const PAGE = "http://127.0.0.1:8731/index.html?w=1000&now=1:07:10&theme=light&controls=0";
+// PAGE=http://127.0.0.1:8732/docs/card/design-v4/combined/measure/real.html measures the built production card instead.
+const PAGE = process.env.PAGE ?? "http://127.0.0.1:8731/index.html?w=1000&now=1:07:10&theme=light&controls=0";
 const CHROME = `${process.env.HOME}/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
 
 const browser = which === "chromium"
@@ -22,6 +23,7 @@ const ctx = await browser.newContext({
 });
 const page = await ctx.newPage();
 await page.goto(PAGE);
+await page.waitForFunction(() => window.card);
 await page.waitForTimeout(300);
 let cdp = null;
 if (which === "chromium") {
@@ -415,6 +417,15 @@ await scenario("keyboard_only", async () => {
 await scenario("ops_are_valid", async () => page.evaluate(async () => {
   const c = window.card;
   const sh = c.shadowRoot.querySelector(".sheet .body");
+  if (window.__calls) {
+    // Production card: the ops go to the (mocked) preview service; local validation errors show as .err.
+    c.openSheet(true);
+    await new Promise((r) => setTimeout(r, 50));
+    const ops = window.__calls.at(-1)?.service_data.changes ?? [];
+    const err = sh.querySelector(".err")?.textContent ?? null;
+    c.openSheet(false);
+    return { ops: ops.length, kinds: [...new Set(ops.map((o) => o.op))], error: err, serviceCalls: window.__calls.length };
+  }
   c.openSheet(true);
   const txt = sh.querySelector("pre")?.textContent ?? "";
   c.openSheet(false);
@@ -422,5 +433,5 @@ await scenario("ops_are_valid", async () => page.evaluate(async () => {
   return { ops: ops.length, kinds: [...new Set(ops.map((o) => o.op))], error: sh.querySelector("p")?.textContent ?? null };
 }));
 
-writeFileSync(new URL(`../results/${which}${process.env.REDUCED ? "-reduced" : ""}.json`, import.meta.url), JSON.stringify(results, null, 1));
+writeFileSync(new URL(`../results/${process.env.OUT ?? ""}${which}${process.env.REDUCED ? "-reduced" : ""}.json`, import.meta.url), JSON.stringify(results, null, 1));
 await browser.close();

@@ -4,6 +4,7 @@ import { fixture } from "../test/fixture.ts";
 import { applyOps, diff, type EditOp } from "../src/model.ts";
 
 const original = fixture();
+if (new URLSearchParams(location.search).get("theme") === "dark") document.documentElement.classList.add("dark");
 const params = new URLSearchParams(location.search);
 const calls: any[] = ((window as any).__calls = []);
 const SHA = "a".repeat(64);
@@ -16,7 +17,7 @@ const hass: any = {
       entity_id: "sensor.living_room_schedule", state: "aaaaaaaaaaaa",
       attributes: { ...original, week_start: "monday", config_entry_id: "entry1", sha256: SHA },
     },
-    "climate.living_room": { entity_id: "climate.living_room", state: "heat", attributes: { temperature: params.get("override") ? 23 : undefined } },
+    "climate.living_room": { entity_id: "climate.living_room", state: "heat", attributes: { current_temperature: 20.4, temperature: params.get("override") ? 23 : undefined } },
   },
   async callWS(msg: any) {
     calls.push(msg);

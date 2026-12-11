@@ -62,26 +62,73 @@ const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollW
 const card = (page) => page.locator("nle-schedule-card");
 
 for (const w of [280, 360, 768, 1280]) {
-  await check(`${w}px glance: renders, today first, no horizontal scroll`, async () => {
+  await check(`${w}px glance: ring heading, seven day bars, no horizontal scroll`, async () => {
     const { page, ctx, errors } = await open(w);
-    const days = await card(page).locator(".row .name").allTextContents();
-    assert.deepEqual(days.slice(0, 3), ["Today", "Tomorrow", "Thursday"]);
-    assert.equal(days.length, 7);
-    assert.match(await card(page).locator(".now").innerText(), /until/);
+    const c = card(page);
+    assert.equal(await c.locator("h2").innerText(), "Heating");
+    assert.equal(await c.locator(".row").count(), 7);
+    assert.equal(await c.locator(".row.today").count(), 1);
+    assert.match(await c.locator(".row.today").getAttribute("aria-label"), /^Tuesday, /);
+    assert.equal(await c.locator(".arcs circle").count() > 0, true);
+    assert.match(await c.locator(".roomt b").innerText(), /20\.4°/);
+    assert.match(await c.locator(".tgt b").innerText(), /^\d+\.\d°$/);
+    assert.match(await c.locator(".until").innerText(), /until/);
+    assert.match(await c.locator(".hero").getAttribute("aria-label"), /^Room 20\.4 degrees\./);
     assert.ok(await noHScroll(page), "horizontal scroll");
-    const ribbonVisible = await card(page).locator(".ribbon").first().isVisible();
-    assert.equal(ribbonVisible, w >= 320, `ribbon visible=${ribbonVisible}`);
-    await card(page).locator(".row").first().click();
-    await page.waitForTimeout(300);
-    assert.equal(await card(page).locator(".row").first().getAttribute("aria-expanded"), "true");
+    await page.waitForTimeout(700);
     await page.screenshot({ path: join(shots, `glance-${w}.png`), fullPage: true });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+
+  await check(`${w}px inline edit: tap a day, change points, preview calls the service and sends nothing`, async () => {
+    const { page, ctx, errors } = await open(w);
+    const c = card(page);
+    await c.locator(".row").nth(1).click(); // Tuesday
+    const handles = c.locator(".handles .h[tabindex='0']");
+    await page.waitForFunction(() => { const k = document.querySelector("nle-schedule-card"); return k.edit && k.morph.x > 0.98 && k.shadowRoot.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
+    await page.waitForTimeout(600); // let the bar grow into the chart
+    assert.match(await c.locator(".titles").innerText(), /Tuesday/);
+    // 2nd setpoint: +0.5 °C and +15 min with the keyboard (focus selects it)
+    await handles.nth(1).focus();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowRight");
+    await c.locator(".insp .selp .add").click();
+    await page.waitForTimeout(400);
+    // time and temperature of one stored entry are one change; the new point is another
+    assert.match(await c.locator(".bar .count").innerText(), /2\s*changes/);
+    assert.equal(await c.locator(".row").nth(1).evaluate((e) => e.classList.contains("changed")), true);
+    await page.screenshot({ path: join(shots, `day-${w}.png`) });
+    await c.locator(".bar .prevw").click();
+    await c.locator(".sheet .st.ok").first().waitFor();
+    const text = await c.locator(".sheet").innerText();
+    assert.match(text, /nothing was sent/i);
+    assert.match(text, /byte-identical/);
+    assert.equal(await c.locator(".sheet .ba").count(), 1);
+    assert.equal(await c.locator(".sheet ul li").count(), 2);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: join(shots, `preview-${w}.png`) });
+    const calls = await page.evaluate(() => window.__calls);
+    assert.equal(calls.length, 1);
+    const call = calls[0];
+    assert.equal(call.type, "call_service"); assert.equal(call.domain, "nle_schedule"); assert.equal(call.service, "preview_set_schedule");
+    assert.equal(call.return_response, true);
+    assert.equal(call.service_data.config_entry_id, "entry1");
+    assert.equal(call.service_data.base_sha256, "a".repeat(64));
+    assert.deepEqual(call.service_data.changes.map((o) => o.op).sort(), ["add", "move", "set_temp"]);
+    assert.ok(call.service_data.changes.every((o) => o.day === "1"));
+    // Done closes the sheet; Undo steps back one edit.
+    await c.locator(".sheet .done").click();
+    await c.locator(".bar .undo").click();
+    assert.match(await c.locator(".bar .count").innerText(), /1\s*change\b/);
+    assert.ok(await noHScroll(page), "horizontal scroll");
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 
   await check(`${w}px editor: list edit → review shows diff, request, nothing sent`, async () => {
     const { page, ctx, errors } = await open(w);
-    await card(page).locator("header .btn").click();
+    await card(page).locator(".hero .edit").click();
     const ed = page.locator("nle-schedule-editor");
     const dlg = ed.locator("dialog[data-name=main]");
     await dlg.waitFor({ state: "visible" });
@@ -126,7 +173,7 @@ for (const w of [280, 360, 768, 1280]) {
 
 await check("360px timeline: drag a handle moves by 15-min steps and commits on release", async () => {
   const { page, ctx, errors } = await open(360);
-  await card(page).locator("header .btn").click();
+  await card(page).locator(".hero .edit").click();
   const ed = page.locator("nle-schedule-editor");
   await ed.getByRole("button", { name: "Timeline" }).click();
   await page.waitForTimeout(100);
@@ -154,7 +201,7 @@ await check("360px timeline: drag a handle moves by 15-min steps and commits on 
 
 await check("1280px editor shows list and timeline side by side", async () => {
   const { page, ctx } = await open(1280);
-  await card(page).locator("header .btn").click();
+  await card(page).locator(".hero .edit").click();
   const ed = page.locator("nle-schedule-editor");
   await ed.locator(".timeline").waitFor({ state: "visible" });
   assert.ok(await ed.locator(".list").isVisible());
@@ -163,7 +210,7 @@ await check("1280px editor shows list and timeline side by side", async () => {
 
 await check("copy day, undo, redo", async () => {
   const { page, ctx } = await open(768);
-  await card(page).locator("header .btn").click();
+  await card(page).locator(".hero .edit").click();
   const ed = page.locator("nle-schedule-editor");
   await ed.getByRole("button", { name: "Copy…" }).click();
   await ed.getByRole("checkbox", { name: "Saturday" }).check();
@@ -179,7 +226,7 @@ await check("copy day, undo, redo", async () => {
 
 await check("stale schedule: review says nothing applied, offers start over", async () => {
   const { page, ctx } = await open(768, {}, "?stale=1");
-  await card(page).locator("header .btn").click();
+  await card(page).locator(".hero .edit").click();
   const ed = page.locator("nle-schedule-editor");
   await ed.locator(".list li.row").first().locator(".ctl.temp .btn").nth(1).click();
   await ed.getByRole("button", { name: /Review changes/ }).click();
@@ -189,23 +236,62 @@ await check("stale schedule: review says nothing applied, offers start over", as
   await ctx.close();
 });
 
-await check("non-admin: no edit controls", async () => {
+await check("non-admin: read-only, no edit controls, days don't open", async () => {
   const { page, ctx } = await open(360, {}, "?admin=0");
-  assert.equal(await card(page).getByRole("button", { name: /Edit/ }).count(), 0);
+  const c = card(page);
+  assert.equal(await c.locator(".hero .edit").isVisible(), false);
+  assert.equal(await c.locator(".bar").isVisible(), false);
+  assert.equal(await c.locator(".row").first().getAttribute("aria-disabled"), "true");
+  await c.locator(".row").nth(2).click();
+  await page.waitForTimeout(400);
+  assert.equal(await c.locator(".handles .h[tabindex='0']").count(), 0);
   await ctx.close();
 });
 
-await check("override badge when live target differs", async () => {
+await check("override: live target differs from the schedule", async () => {
   const { page, ctx } = await open(360, {}, "?override=1");
-  assert.match(await card(page).locator(".badge").innerText(), /Override: 23°/);
+  const c = card(page);
+  assert.equal(await c.locator(".mode .mt").innerText(), "Manual override");
+  assert.equal(await c.locator(".tgt b").innerText(), "23.0°");
+  assert.match(await c.locator(".until").innerText(), /schedule \d/);
+  await page.waitForTimeout(700);
   await page.screenshot({ path: join(shots, "override-360.png") });
+  await ctx.close();
+});
+
+await check("stale schedule: inline preview says nothing applied, start over reloads", async () => {
+  const { page, ctx } = await open(768, {}, "?stale=1");
+  const c = card(page);
+  await c.locator(".row").nth(1).click();
+  await page.waitForFunction(() => { const k = document.querySelector("nle-schedule-card"); return k.edit && k.morph.x > 0.98 && k.shadowRoot.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
+  await c.locator(".handles .h[tabindex='0']").first().focus();
+  await page.keyboard.press("ArrowUp");
+  await c.locator(".bar .prevw").click();
+  await c.locator(".sheet .over").waitFor();
+  assert.match(await c.locator(".sheet").innerText(), /Nothing was applied or sent/);
+  await c.locator(".sheet .over").click();
+  await page.waitForTimeout(300);
+  assert.match(await c.locator(".bar .count").innerText(), /All saved/);
+  await ctx.close();
+});
+
+await check("dark theme follows HA variables", async () => {
+  const { page, ctx, errors } = await open(360, {}, "?theme=dark");
+  const bg = await card(page).locator(".card").evaluate((e) => getComputedStyle(e).backgroundColor);
+  assert.equal(bg, "rgb(28, 29, 32)");
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: join(shots, "glance-360-dark.png"), fullPage: true });
+  await card(page).locator(".row").nth(1).click();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: join(shots, "day-360-dark.png") });
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
 
 await check("reduced motion: no transitions, no editor pop animation", async () => {
   const { page, ctx } = await open(360, { reducedMotion: "reduce" });
-  assert.equal(await card(page).locator(".chev").first().evaluate((e) => getComputedStyle(e).transitionDuration), "0s");
-  await card(page).locator("header .btn").click();
+  assert.equal(await card(page).locator(".arcs circle").first().evaluate((e) => getComputedStyle(e).transitionDuration), "0s");
+  await card(page).locator(".hero .edit").click();
   const d = page.locator("nle-schedule-editor dialog[data-name=main]");
   assert.equal(await d.evaluate((e) => getComputedStyle(e).animationDuration), "0s");
   await ctx.close();
@@ -213,12 +299,23 @@ await check("reduced motion: no transitions, no editor pop animation", async () 
 
 await check("Escape closes the editor and returns focus to the opener", async () => {
   const { page, ctx } = await open(768);
-  const btn = card(page).locator("header .btn");
+  const btn = card(page).locator(".hero .edit");
   await btn.focus(); await page.keyboard.press("Enter");
   await page.locator("nle-schedule-editor dialog[data-name=main]").waitFor({ state: "visible" });
   await page.keyboard.press("Escape");
   await page.locator("nle-schedule-editor dialog[data-name=main]").waitFor({ state: "hidden" });
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").shadowRoot.activeElement?.textContent?.trim()), "Edit");
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").shadowRoot.activeElement?.getAttribute("aria-label")), "Edit as a list");
+  await ctx.close();
+});
+
+await check("list editor is locked while inline changes are pending", async () => {
+  const { page, ctx } = await open(768);
+  const c = card(page);
+  await c.locator(".row").nth(1).click();
+  await page.waitForFunction(() => { const k = document.querySelector("nle-schedule-card"); return k.edit && k.morph.x > 0.98 && k.shadowRoot.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
+  await c.locator(".handles .h[tabindex='0']").first().focus();
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await c.locator(".hero .edit").isDisabled(), true);
   await ctx.close();
 });
 
