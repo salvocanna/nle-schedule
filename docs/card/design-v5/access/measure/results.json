@@ -1,0 +1,371 @@
+{
+ "chromium_4xCPU": {
+  "requests": [],
+  "tapOpen": {
+   "frames": 44,
+   "meanMs": 16.67,
+   "p95Ms": 16.7,
+   "maxMs": 16.8,
+   "over20ms": 0,
+   "loaf": 0,
+   "jerk": 0.007,
+   "state": {
+    "vis": "visible",
+    "pinned": true,
+    "peek": false
+   }
+  },
+  "close": {
+   "frames": 41,
+   "meanMs": 16.67,
+   "p95Ms": 16.7,
+   "maxMs": 16.8,
+   "over20ms": 0,
+   "loaf": 0,
+   "jerk": 0.0202,
+   "state": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": false
+   }
+  },
+  "interrupted": {
+   "frames": 54,
+   "meanMs": 16.66,
+   "p95Ms": 16.7,
+   "maxMs": 16.8,
+   "over20ms": 0,
+   "loaf": 0,
+   "jerk": 0.0277,
+   "scaleTrace": [
+    0.678,
+    0.719,
+    0.768,
+    0.815,
+    0.858,
+    0.894,
+    0.924,
+    0.925,
+    0.902,
+    0.866,
+    0.828,
+    0.791,
+    0.78,
+    0.794,
+    0.821,
+    0.852,
+    0.883,
+    0.91,
+    0.933,
+    0.952,
+    0.966,
+    0.977,
+    0.985,
+    0.991,
+    0.995,
+    0.998,
+    0.999,
+    1,
+    1.001,
+    1.001,
+    1.001,
+    1.001,
+    1.001,
+    1.001,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "state": {
+    "vis": "visible",
+    "pinned": true,
+    "peek": false
+   }
+  },
+  "holdPeek": {
+   "frames": 79,
+   "meanMs": 16.67,
+   "p95Ms": 16.8,
+   "maxMs": 16.8,
+   "over20ms": 0,
+   "loaf": 0,
+   "during": {
+    "vis": "visible",
+    "pinned": false,
+    "peek": true
+   },
+   "after": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": true
+   }
+  },
+  "trembleHold": {
+   "during": {
+    "vis": "visible",
+    "pinned": false,
+    "peek": true
+   },
+   "after": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": true
+   }
+  },
+  "scrollFromRing": {
+   "during": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": true
+   },
+   "pageScrolledPx": 81,
+   "after": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": true
+   }
+  },
+  "wobblyTap": {
+   "vis": "visible",
+   "pinned": true,
+   "peek": false
+  },
+  "press250": {
+   "vis": "visible",
+   "pinned": true,
+   "peek": false
+  }
+ },
+ "chromium_reducedMotion": {
+  "requests": [],
+  "tapOpen": {
+   "frames": 44,
+   "meanMs": 16.67,
+   "p95Ms": 16.7,
+   "maxMs": 16.8,
+   "over20ms": 0,
+   "loaf": 0,
+   "jerk": 0,
+   "state": {
+    "vis": "visible",
+    "pinned": true,
+    "peek": false
+   }
+  },
+  "close": {
+   "frames": 41,
+   "meanMs": 16.67,
+   "p95Ms": 16.7,
+   "maxMs": 16.8,
+   "over20ms": 0,
+   "loaf": 0,
+   "jerk": 0,
+   "state": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": false
+   }
+  },
+  "interrupted": {
+   "frames": 53,
+   "meanMs": 16.66,
+   "p95Ms": 16.7,
+   "maxMs": 16.8,
+   "over20ms": 0,
+   "loaf": 0,
+   "jerk": 0,
+   "scaleTrace": [],
+   "state": {
+    "vis": "visible",
+    "pinned": true,
+    "peek": false
+   }
+  },
+  "holdPeek": {
+   "frames": 79,
+   "meanMs": 16.67,
+   "p95Ms": 16.8,
+   "maxMs": 16.8,
+   "over20ms": 0,
+   "loaf": 0,
+   "during": {
+    "vis": "visible",
+    "pinned": false,
+    "peek": true
+   },
+   "after": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": true
+   }
+  },
+  "trembleHold": {
+   "during": {
+    "vis": "visible",
+    "pinned": false,
+    "peek": true
+   },
+   "after": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": true
+   }
+  },
+  "scrollFromRing": {
+   "during": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": true
+   },
+   "pageScrolledPx": 81,
+   "after": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": true
+   }
+  },
+  "wobblyTap": {
+   "vis": "visible",
+   "pinned": true,
+   "peek": false
+  },
+  "press250": {
+   "vis": "visible",
+   "pinned": true,
+   "peek": false
+  }
+ },
+ "webkit": {
+  "requests": [],
+  "tapOpen": {
+   "frames": 42,
+   "meanMs": 16.48,
+   "p95Ms": 19,
+   "maxMs": 19,
+   "over20ms": 0,
+   "loaf": 0,
+   "jerk": 0.0207,
+   "state": {
+    "vis": "visible",
+    "pinned": true,
+    "peek": false
+   }
+  },
+  "close": {
+   "frames": 41,
+   "meanMs": 16.66,
+   "p95Ms": 19,
+   "maxMs": 19,
+   "over20ms": 0,
+   "loaf": 0,
+   "jerk": 0.021,
+   "state": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": false
+   }
+  },
+  "interrupted": {
+   "frames": 52,
+   "meanMs": 16.65,
+   "p95Ms": 19,
+   "maxMs": 19,
+   "over20ms": 0,
+   "loaf": 0,
+   "jerk": 0.0301,
+   "scaleTrace": [
+    0.678,
+    0.715,
+    0.767,
+    0.821,
+    0.854,
+    0.87,
+    0.856,
+    0.833,
+    0.804,
+    0.772,
+    0.745,
+    0.743,
+    0.764,
+    0.803,
+    0.836,
+    0.876,
+    0.902,
+    0.925,
+    0.949,
+    0.964,
+    0.976,
+    0.985,
+    0.991,
+    0.995,
+    0.998,
+    0.999,
+    1,
+    1.001,
+    1.001,
+    1.001,
+    1.001,
+    1.001,
+    1.001,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "state": {
+    "vis": "visible",
+    "pinned": true,
+    "peek": false
+   }
+  },
+  "mouseHoldPeek": {
+   "during": {
+    "vis": "visible",
+    "pinned": false,
+    "peek": true
+   },
+   "after": {
+    "vis": "hidden",
+    "pinned": false,
+    "peek": true
+   }
+  },
+  "mouseHoldReleaseOutside": {
+   "vis": "hidden",
+   "pinned": false,
+   "peek": true
+  }
+ }
+}

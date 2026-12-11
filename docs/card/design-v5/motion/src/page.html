@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heating: ring and pencil (motion)</title>
+<style>
+  body { margin: 0; padding: 12px; background: #f2f3f5; color: #1c1c1e; font-family: system-ui, -apple-system, sans-serif;
+    --primary-color: #03a9f4; --card-background-color: #fff; --primary-text-color: #1c1c1e; --secondary-text-color: #6b6b70; --divider-color: #e3e3e6; }
+  html.dark body { background: #111214; color: #e9e9ec; color-scheme: dark;
+    --primary-color: #3aa8f0; --card-background-color: #1c1d20; --primary-text-color: #e9e9ec; --secondary-text-color: #9a9ca3; --divider-color: rgba(255,255,255,.12); --ha-card-border-color: #2a2b2f; }
+  main { max-width: 560px; margin: 0 auto; }
+  .try { font-size: 14px; line-height: 1.45; margin: 4px 4px 12px; color: var(--secondary-text-color); }
+  .try b { color: var(--primary-text-color); font-weight: 600; }
+  .try ul { margin: 6px 0 0; padding-left: 18px; }
+  .opts { display: flex; gap: 16px; margin: 14px 4px; font-size: 14px; color: var(--secondary-text-color); }
+  .opts label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+  .pad { height: 60vh; }
+</style></head><body><main>
+<div class="try"><b>Try the ring</b> (top left):
+<ul><li><b>Tap</b> it: today opens. Tap again: the setpoint running now is picked. Again: let go of it. From another day, a tap glides back to today.</li>
+<li><b>Hold</b> it, then <b>slide round</b>: look through today. Slide further out from the ring for 15-minute steps. Let go and the dot springs back to now.</li>
+<li>The pencil has moved: open a day, then <b>List</b> (beside Add point).</li></ul></div>
+<div id="host"></div>
+<div class="opts"><label><input type="checkbox" id="ro"> Read-only user</label><label><input type="checkbox" id="dk"> Dark</label></div>
+<p class="try">Preview only: nothing here is sent anywhere. The page scrolls, so you can check that a scroll starting on the ring still scrolls.</p>
+<div class="pad"></div>
+</main><script type="module">/*JS*/</script></body></html>

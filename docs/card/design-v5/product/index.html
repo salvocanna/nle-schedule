@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heating · ring and pencil (product proposal)</title>
+<style>
+:root { --primary-background-color: #f3f4f7; --card-background-color: #fff; --primary-text-color: #1d1d20; --secondary-text-color: #6c6f76;
+  --divider-color: rgba(0,0,0,.11); --primary-color: #0a84d6; --ha-card-border-color: #e3e5ea; color-scheme: light; }
+:root.dark { --primary-background-color: #111214; --card-background-color: #1c1d20; --primary-text-color: #e9e9ec; --secondary-text-color: #9a9ca3;
+  --divider-color: rgba(255,255,255,.12); --primary-color: #3aa8f0; --ha-card-border-color: #2a2b2f; color-scheme: dark; }
+html, body { margin: 0; background: var(--primary-background-color); color: var(--primary-text-color); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.top { position: sticky; top: 0; z-index: 5; height: 52px; display: flex; align-items: center; padding: 0 16px; background: var(--primary-color); color: #fff; font-weight: 500; }
+main { padding: 12px 8px 50vh; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#col { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 12px; }
+.note { background: var(--card-background-color); border: 1px solid var(--ha-card-border-color); border-radius: 12px; padding: 12px 14px; font-size: .88rem; line-height: 1.4; color: var(--secondary-text-color); }
+.note b { color: var(--primary-text-color); font-weight: 600; }
+.ctl { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .85rem; color: var(--secondary-text-color); }
+.ctl label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+dialog { border: 0; border-radius: 16px; padding: 18px; max-width: 320px; background: var(--card-background-color); color: var(--primary-text-color); }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog button { margin-top: 12px; min-height: 44px; width: 100%; border: 0; border-radius: 12px; background: var(--primary-color); color: #fff; font: inherit; }
+</style></head>
+<body><div class="top">Home</div>
+<main><div id="col">
+<div class="note"><b>Try it:</b> tap the ring for today's schedule; tap it again (or ×, or outside) to close. <b>Hold</b> the ring for the thermostat's own details (Home Assistant's more-info; a stand-in here). The pencil is gone: the list editor is <b>List</b> in the bottom bar. Nothing is sent anywhere.
+<div class="ctl"><label><input type="checkbox" id="admin"> Admin (can edit)</label><label><input type="checkbox" id="override"> Manual override</label><label><input type="checkbox" id="dark"> Dark</label></div></div>
+</div></main>
+<dialog id="moreinfo"><b>Home Assistant would open its thermostat details here</b><p style="font-size:.88rem;color:var(--secondary-text-color)">The more-info dialog for <code></code>: temperature history and the thermostat's own controls. Not part of this card.</p><button>Close</button></dialog>
+<script type="module" src="./dist/demo.js"></script>
+</body></html>
