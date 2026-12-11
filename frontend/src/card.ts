@@ -62,7 +62,7 @@ export class NleScheduleCard extends HTMLElement {
   vis = new Map<number, Vis>();
   g: Gesture = { kind: "none" };
   W = 300;
-  L!: ReturnType<NleScheduleCard["layout"]>;
+  L!: ReturnType<NleScheduleCard["computeLayout"]>;
   // springs
   morph = new Spring(0, { k: 260, zeta: 0.88, eps: 0.0005 }, this.anim);
   morphOff = new Spring(0, { k: 260, zeta: 0.9, eps: 0.05 }, this.anim);
@@ -386,7 +386,8 @@ export class NleScheduleCard extends HTMLElement {
   }
 
   // ---------- layout (computed once per width) ----------
-  layout() {
+  // Not `layout`: HA sets `card.layout = "grid"` on cards in sections views.
+  computeLayout() {
     const W = this.W;
     const compact = W < 420;
     const rowH = compact ? 46 : 50;
@@ -404,7 +405,7 @@ export class NleScheduleCard extends HTMLElement {
     return { x0: L.stripX0, y0: cy - L.stripH / 2, x1: L.stripX1, y1: cy + L.stripH / 2 };
   }
   relayout() {
-    this.L = this.layout();
+    this.L = this.computeLayout();
     const L = this.L;
     const stage = this.$(".stage");
     stage.style.height = `${L.stageH}px`;

@@ -37,6 +37,8 @@ const hass: any = {
 
 await import(/* @vite-ignore */ "/custom_components/nle_schedule/frontend/nle-schedule-card.js" as any);
 const card: any = document.createElement("nle-schedule-card");
+// Properties HA's sections view sets on every card, so a name clash fails here.
+Object.assign(card, { layout: "grid", preview: false, editMode: false, isPanel: false });
 card.setConfig({ type: "custom:nle-schedule-card", entity: "sensor.living_room_schedule", climate_entity: "climate.living_room" });
 card.hass = hass;
 document.querySelector("#host")!.appendChild(card);
