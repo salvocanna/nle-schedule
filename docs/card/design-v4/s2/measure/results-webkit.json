@@ -1,0 +1,610 @@
+{
+ "engine": "webkit",
+ "throttle": 1,
+ "input": "synthetic PointerEvent(touch), one per frame",
+ "scenarios": {
+  "openDay": {
+   "deltas": {
+    "n": 54,
+    "mean": 16.69,
+    "p50": 17,
+    "p95": 19,
+    "max": 19
+   },
+   "over20ms": 0,
+   "over33ms": 0,
+   "droppedEst": 0,
+   "longAnimFrames": 0,
+   "loafMax": 0,
+   "layoutsDuring": null,
+   "styleRecalcs": null,
+   "frames": 55
+  },
+  "interruptOpenClose": {
+   "interruptAtFrame": 8,
+   "sundayHeaderVelocityAroundInterrupt_pxPerS": [
+    2176,
+    1774,
+    128,
+    -1368,
+    -2064,
+    -2245,
+    -2132
+   ],
+   "maxFrameToFrameVelocityChange_pxPerS": 1647,
+   "maxStepPx": 49.1,
+   "openValues": [
+    [
+     0,
+     0
+    ],
+    [
+     0.324,
+     0
+    ],
+    [
+     0.668,
+     0
+    ],
+    [
+     0.702,
+     0
+    ],
+    [
+     0.391,
+     0
+    ],
+    [
+     0.172,
+     0
+    ],
+    [
+     0.058,
+     0
+    ],
+    [
+     0.016,
+     0
+    ],
+    [
+     0.003,
+     0
+    ],
+    [
+     -0.001,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "sundayY": [
+    489,
+    515.3,
+    553.5,
+    602.6,
+    645,
+    688.5,
+    723.4,
+    755.3,
+    757.3,
+    735.4,
+    698.3,
+    664.6,
+    626.2,
+    592.8,
+    568.1,
+    549.2,
+    531.3,
+    520,
+    509.3,
+    503.2,
+    498.2,
+    494.7,
+    492.6,
+    490.9,
+    490,
+    489.3,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489,
+    489
+   ]
+  },
+  "interruptSwitchDay": {
+   "interruptAtFrame": 9,
+   "sundayHeaderVelocityAroundInterrupt_pxPerS": [
+    1387,
+    1000,
+    803,
+    627,
+    403,
+    297,
+    215
+   ],
+   "maxFrameToFrameVelocityChange_pxPerS": 521,
+   "maxStepPx": 48.2,
+   "openValues": [
+    [
+     0.068,
+     0
+    ],
+    [
+     0.453,
+     0
+    ],
+    [
+     0.759,
+     0
+    ],
+    [
+     0.852,
+     0.061
+    ],
+    [
+     0.524,
+     0.451
+    ],
+    [
+     0.229,
+     0.767
+    ],
+    [
+     0.088,
+     0.913
+    ],
+    [
+     0.024,
+     0.977
+    ],
+    [
+     0.005,
+     0.996
+    ],
+    [
+     0,
+     1.001
+    ],
+    [
+     -0.001,
+     1.001
+    ],
+    [
+     -0.001,
+     1.001
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "sundayY": [
+    512.9,
+    553.3,
+    599.6,
+    647.8,
+    695.6,
+    725.5,
+    755.5,
+    779,
+    796,
+    809.7,
+    819.1,
+    826.3,
+    831.4,
+    834.8,
+    837,
+    838.6,
+    839.4,
+    840,
+    840.2,
+    840.3,
+    840.4,
+    840.4,
+    840.3,
+    840.3,
+    840.2,
+    840.2,
+    840.1,
+    840.2,
+    840.3,
+    840.4,
+    840.4,
+    840.3,
+    840.3,
+    840.2,
+    840.2,
+    840.1,
+    840.1,
+    840.1,
+    840.1,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840,
+    840
+   ]
+  },
+  "slowTempSlide": {
+   "pxPerStep": 11.4375,
+   "changes": 14,
+   "allSteps05": true,
+   "upSteps": 9,
+   "downSteps": 5,
+   "fingerPxBetweenUpSteps": {
+    "n": 8,
+    "mean": 11,
+    "p50": 11,
+    "p95": 12,
+    "max": 12
+   },
+   "reversalsWhileMovingOneWay": 0,
+   "valuesSeen": [
+    19,
+    19.5,
+    20,
+    20.5,
+    21,
+    21.5,
+    22,
+    22.5,
+    23,
+    23.5
+   ],
+   "lag": {
+    "lag": {
+     "n": 164,
+     "mean": 0,
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "activationJumpPx": 0,
+    "activatedAfterSamples": 6
+   },
+   "ops": [
+    {
+     "op": "set_temp",
+     "day": "0",
+     "key": "2",
+     "temp": 21
+    }
+   ]
+  },
+  "tremble": {
+   "jitterPx": 4,
+   "runs": 5,
+   "framesPerRun": 120,
+   "runsWithAValueChange": 0,
+   "opsAfter": 0,
+   "runsDetail": [
+    {
+     "displayed": [
+      19
+     ],
+     "phases": [
+      "drag"
+     ]
+    },
+    {
+     "displayed": [
+      19
+     ],
+     "phases": [
+      "drag"
+     ]
+    },
+    {
+     "displayed": [
+      19
+     ],
+     "phases": [
+      "drag"
+     ]
+    },
+    {
+     "displayed": [
+      19
+     ],
+     "phases": [
+      "drag"
+     ]
+    },
+    {
+     "displayed": [
+      19
+     ],
+     "phases": [
+      "held",
+      "drag"
+     ]
+    }
+   ]
+  },
+  "tap": {
+   "taps": 10,
+   "tapsWithoutEdit": 10,
+   "opsAfter": 0
+  },
+  "scrollFromBubble": {
+   "fingerTravelPx": 240,
+   "pageScrolledPx": 0,
+   "phases": [
+    "dead"
+   ],
+   "ops": 0,
+   "note": "synthetic events cannot scroll WebKit; checks the gesture is released (phase dead) and nothing is edited"
+  },
+  "fastFlickTime": {
+   "deltas": {
+    "n": 53,
+    "mean": 16.57,
+    "p50": 17,
+    "p95": 19,
+    "max": 19
+   },
+   "over20ms": 0,
+   "over33ms": 0,
+   "droppedEst": 0,
+   "longAnimFrames": 0,
+   "loafMax": 0,
+   "layoutsDuring": null,
+   "ops": [
+    {
+     "op": "move",
+     "day": "0",
+     "key": "3",
+     "time": 75600
+    }
+   ]
+  },
+  "slowTimeDrag": {
+   "lag": {
+    "lag": {
+     "n": 126,
+     "mean": 0,
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "activationJumpPx": 0,
+    "activatedAfterSamples": 4
+   },
+   "deltas": {
+    "n": 129,
+    "mean": 16.68,
+    "p50": 17,
+    "p95": 19,
+    "max": 19
+   },
+   "over20ms": 0,
+   "over33ms": 0,
+   "droppedEst": 0,
+   "longAnimFrames": 0,
+   "loafMax": 0,
+   "layoutsDuring": null,
+   "samples": 130,
+   "ops": [
+    {
+     "op": "move",
+     "day": "0",
+     "key": "2",
+     "time": 45900
+    }
+   ],
+   "timesSeen": 11
+  },
+  "tempDragTiming": {
+   "deltas": {
+    "n": 240,
+    "mean": 16.68,
+    "p50": 17,
+    "p95": 19,
+    "max": 19
+   },
+   "over20ms": 0,
+   "over33ms": 0,
+   "droppedEst": 0,
+   "longAnimFrames": 0,
+   "loafMax": 0,
+   "layoutsDuring": null
+  },
+  "openMotion_no-preference": {
+   "travelPx": 324.7,
+   "overshootPx": 0.4,
+   "overshootPct": 0.1,
+   "settleMs": 295
+  },
+  "openMotion_reduce": {
+   "travelPx": 325.3,
+   "overshootPx": 0,
+   "overshootPct": 0,
+   "settleMs": 410
+  }
+ }
+}

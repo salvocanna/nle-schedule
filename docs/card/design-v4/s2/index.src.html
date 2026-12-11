@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Heating · schedule card (design v4 / s2)</title>
+<style>
+:root{--primary-text-color:#1f2328;--secondary-text-color:#69707a;--card-background-color:#fff;--divider-color:rgba(0,0,0,.12);--primary-color:#03a9f4;--error-color:#db4437;--bg:#f2f3f5;color-scheme:light}
+:root.dark{--primary-text-color:#e6e7e9;--secondary-text-color:#9aa0a8;--card-background-color:#1c1d20;--divider-color:rgba(255,255,255,.12);--primary-color:#3fb3f0;--error-color:#ff6b5e;--bg:#111214;color-scheme:dark}
+html,body{margin:0;background:var(--bg);color:var(--primary-text-color);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.dash{padding:12px max(12px,env(safe-area-inset-right)) 40px max(12px,env(safe-area-inset-left));display:flex;justify-content:center}
+#col{width:100%;display:flex;flex-direction:column;gap:12px}
+.tools{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--secondary-text-color);flex-wrap:wrap}
+.tools button,.tools select{height:36px;border-radius:18px;border:1px solid var(--divider-color);background:var(--card-background-color);color:inherit;font:inherit;padding:0 12px}
+.filler{background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color);padding:16px;font-size:13px;color:var(--secondary-text-color);line-height:1.5}
+</style>
+</head>
+<body>
+<div class="dash"><div id="col">
+<div class="tools"><button id="theme" type="button">Light / dark</button>
+<label>Card width <select id="w"><option value="auto">fit screen</option><option>300</option><option>360</option><option>420</option><option>560</option><option>760</option></select></label></div>
+<heating-schedule-card-s2></heating-schedule-card-s2>
+<div class="filler">Another dashboard card. Scroll the page by starting a swipe anywhere, including on the schedule. Nothing is ever sent to a thermostat: the card ends in a preview.</div>
+<div class="filler" style="height:420px">Spacer so the page can scroll.</div>
+</div></div>
+<!--SCRIPT-->
+</body>
+</html>
