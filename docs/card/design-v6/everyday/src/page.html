@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heating: the daily ring, for everyday use</title>
+<style>
+  body { margin: 0; padding: 12px; background: #f2f3f5; font-family: system-ui, -apple-system, sans-serif; color: #1c1c1e;
+    --primary-color: #03a9f4; --card-background-color: #fff; --primary-text-color: #1c1c1e; --secondary-text-color: #6b6b70; --divider-color: #e3e3e6; }
+  html.dark body { background: #111214; color: #e9e9ec; color-scheme: dark;
+    --primary-color: #3aa8f0; --card-background-color: #1c1d20; --primary-text-color: #e9e9ec; --secondary-text-color: #9a9ca3; --divider-color: rgba(255,255,255,.12); --ha-card-border-color: #2a2b2f; }
+  #host { max-width: 520px; margin: 0 auto; }
+  .demo { max-width: 520px; margin: 14px auto 0; font-size: 13px; line-height: 1.45; color: var(--secondary-text-color); }
+  .demo label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-right: 14px; color: var(--primary-text-color); }
+  .demo input { width: 20px; height: 20px; }
+  .demo p { margin: 6px 0; }
+</style></head><body>
+<div id="host"></div>
+<div class="demo">
+  <p><b>Try:</b> tap the ring for <i>Right now</i> (warmer or cooler until the next change, shown on the ring). Hold the ring and slide round it to look through today.</p>
+  <label><input type="checkbox" id="admin" checked> Signed in as an admin</label>
+  <label><input type="checkbox" id="ovr"> Manual override on</label>
+  <label><input type="checkbox" id="dark"> Dark theme</label>
+  <p>Prototype with invented data. Nothing is sent anywhere: schedule edits end in a local stand-in for the preview service, and <i>Right now</i> ends in a labelled mock.</p>
+</div>
+<script type="module">/*JS*/</script>
+</body></html>

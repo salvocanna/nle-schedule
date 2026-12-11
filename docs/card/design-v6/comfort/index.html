@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Heating: comfort ring prototype</title>
+<style>
+  body { margin: 0; padding: 12px 8px 40px; background: #f2f3f5; color: #1c1c1e; font-family: system-ui, -apple-system, sans-serif;
+    --primary-color: #03a9f4; --card-background-color: #fff; --primary-text-color: #1c1c1e; --secondary-text-color: #6b6b70; --divider-color: #e3e3e6; }
+  html.dark body { background: #111214; color: #e9e9ec; color-scheme: dark;
+    --primary-color: #3aa8f0; --card-background-color: #1c1d20; --primary-text-color: #e9e9ec; --secondary-text-color: #9a9ca3; --divider-color: rgba(255,255,255,.12); --ha-card-border-color: #2a2b2f; }
+  #host { max-width: 560px; margin: 0 auto; }
+  header, nav, footer { max-width: 560px; margin: 0 auto 10px; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
+  header b { color: var(--primary-text-color); }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 18px; background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); color: var(--primary-text-color); text-decoration: none; }
+  nav a[aria-current] { background: var(--primary-color); color: #fff; }
+  footer { margin-top: 14px; }
+</style></head><body>
+<header><b>Heating card: the ring shows the room, not only the schedule.</b> Prototype with invented data; nothing is sent anywhere.
+  The thin inner thread is the room: solid up to now (a synthetic week of history), faint after (a forecast). Hold the ring and slide round it to read both.
+  “Warm by” moves a late warm-up earlier as an unsaved change; Preview shows the request that would be sent.</header>
+<nav aria-label="Pretend the time is"><span>Time:</span><a href="?">now</a><a href="?at=05:30">05:30</a><a href="?at=16:00">16:00</a><a href="?at=17:20">17:20</a><a href="?at=21:00">21:00</a></nav>
+<div id="host"></div>
+<footer>Room model: warms about 2 °C/h while heating, cools about 0.6 °C/h (learned by the card from the history; the history here is synthetic).</footer>
+<script type="module" src="./app/proto.js"></script>
+</body></html>

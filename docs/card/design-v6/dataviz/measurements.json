@@ -1,0 +1,48 @@
+[
+ {
+  "browser": "chromium",
+  "throttle": "4x CPU",
+  "frameDelta": {
+   "n": 626,
+   "mean": 16,
+   "p95": 17,
+   "max": 24
+  },
+  "over20ms": 1,
+  "frameCostMs": {
+   "n": 615,
+   "mean": 0.09,
+   "p95": 1,
+   "max": 1
+  },
+  "fingerToDotPx": {
+   "n": 568,
+   "mean": 0,
+   "p95": 0,
+   "max": 0.96
+  }
+ },
+ {
+  "browser": "webkit",
+  "throttle": "none",
+  "frameDelta": {
+   "n": 211,
+   "mean": 16,
+   "p95": 20,
+   "max": 24
+  },
+  "over20ms": 6,
+  "frameCostMs": {
+   "n": 200,
+   "mean": 0.41,
+   "p95": 1,
+   "max": 2
+  },
+  "fingerToDotPx": {
+   "n": 146,
+   "mean": 0.05,
+   "p95": 0.59,
+   "max": 1.4
+  }
+ }
+]

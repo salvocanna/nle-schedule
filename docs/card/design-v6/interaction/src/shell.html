@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heating · the ring's two grips (prototype)</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 12px 10px 40px; background: #f2f3f5; font: 15px/1.45 system-ui, -apple-system, sans-serif; color: #1c1c1e;
+    --primary-color: #03a9f4; --card-background-color: #fff; --primary-text-color: #1c1c1e; --secondary-text-color: #6b6b70; --divider-color: #e3e3e6; }
+  @media (prefers-color-scheme: dark) { body:not(.light) { background: #111214; color: #e9e9ec;
+    --primary-color: #3aa8f0; --card-background-color: #1c1d20; --primary-text-color: #e9e9ec; --secondary-text-color: #9a9ca3; --divider-color: rgba(255,255,255,.12); --ha-card-border-color: #2a2b2f; } }
+  main { max-width: 520px; margin: 0 auto; }
+  .note { font-size: 13px; color: var(--secondary-text-color); margin: 14px 4px 0; }
+  .note b { color: var(--primary-text-color); }
+  .note ul { padding-left: 18px; margin: 6px 0; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; background: color-mix(in srgb, var(--primary-color) 18%, transparent); color: var(--primary-text-color); }
+</style></head><body><main>
+<div id="host"></div>
+<div class="note">
+  <span class="tag">Prototype · sample data · nothing is sent</span>
+  <ul>
+    <li><b>Hold the number</b> in the ring, then slide up (warmer) or down (cooler): the heat for the period you're in now, in 0.5° steps. Let go: one pending change. <b>Preview</b> shows the request it would make (mocked here).</li>
+    <li><b>Hold the ring</b> itself and slide round it: look through today. Let go and it returns to now.</li>
+    <li><b>Tap</b> the ring: go to now (today's chart, then the point in effect).</li>
+    <li>Keyboard: on the ring, ←/→ look, ↑/↓ change the heat at the dot.</li>
+  </ul>
+</div>
+</main>
+<!--APP-->
+</body></html>

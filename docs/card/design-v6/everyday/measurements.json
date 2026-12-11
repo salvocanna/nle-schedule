@@ -1,0 +1,70 @@
+{
+ "chromium-4x-throttle": {
+  "tapToOpenMs": 289,
+  "panel": {
+   "frames": 67,
+   "p50": 16.7,
+   "p95": 16.7,
+   "max": 16.8,
+   "over20ms": 0
+  },
+  "interrupted": {
+   "frames": 251,
+   "p50": 16.7,
+   "p95": 16.8,
+   "max": 16.8,
+   "over20ms": 0
+  },
+  "scrub": {
+   "frames": 403,
+   "p50": 16.7,
+   "p95": 16.8,
+   "max": 16.8,
+   "over20ms": 0
+  },
+  "networkRequests": []
+ },
+ "chromium": {
+  "tapToOpenMs": 268,
+  "panel": {
+   "frames": 65,
+   "p50": 16.7,
+   "p95": 16.8,
+   "max": 33.3,
+   "over20ms": 1
+  },
+  "interrupted": {
+   "frames": 123,
+   "p50": 16.7,
+   "p95": 16.7,
+   "max": 16.8,
+   "over20ms": 0
+  },
+  "scrub": {
+   "frames": 895,
+   "p50": 16.7,
+   "p95": 16.8,
+   "max": 16.8,
+   "over20ms": 0
+  },
+  "networkRequests": []
+ },
+ "webkit": {
+  "tapToOpenMs": 263,
+  "panel": {
+   "frames": 69,
+   "p50": 16,
+   "p95": 19,
+   "max": 19,
+   "over20ms": 0
+  },
+  "interrupted": {
+   "frames": 277,
+   "p50": 16,
+   "p95": 19,
+   "max": 19,
+   "over20ms": 0
+  },
+  "networkRequests": []
+ }
+}

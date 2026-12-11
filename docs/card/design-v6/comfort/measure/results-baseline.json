@@ -1,0 +1,18 @@
+{
+ "chromiumTouchScrub4x": {
+  "frames": 916,
+  "p50": 16,
+  "p95": 17,
+  "max": 25,
+  "over20ms": 1,
+  "longAnimationFrames": 0
+ },
+ "comfortCalcMs4x": null,
+ "webkitMouseScrub": {
+  "frames": 336,
+  "p50": 16,
+  "p95": 20,
+  "max": 22,
+  "over20ms": 11
+ }
+}
