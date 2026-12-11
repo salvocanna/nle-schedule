@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heating — schedule card prototype (combined)</title>
+<style>
+:root {
+  --primary-background-color: #f3f4f7; --card-background-color: #ffffff; --primary-text-color: #1d1d20;
+  --secondary-text-color: #6c6f76; --divider-color: rgba(0,0,0,.11); --primary-color: #0a84d6;
+  --state-climate-heat-color: #ff8100; --ha-card-border-radius: 14px; --ha-card-border-color: #e3e5ea;
+  color-scheme: light;
+}
+:root.dark {
+  --primary-background-color: #111214; --card-background-color: #1c1d20; --primary-text-color: #e9e9ec;
+  --secondary-text-color: #9a9ca3; --divider-color: rgba(255,255,255,.12); --primary-color: #3aa8f0;
+  --ha-card-border-color: #2a2b2f; color-scheme: dark;
+}
+html, body { margin: 0; background: var(--primary-background-color); color: var(--primary-text-color);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.top { position: sticky; top: 0; z-index: 5; height: 52px; display: flex; align-items: center; padding: 0 16px;
+  background: var(--primary-color); color: #fff; font-weight: 500; font-size: 1.05rem; }
+main { padding: 12px 8px 60vh; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#col { max-width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.fake { background: var(--card-background-color); border: 1px solid var(--ha-card-border-color); border-radius: 14px;
+  padding: 14px 16px; color: var(--secondary-text-color); font-size: .9rem; }
+#controls { width: 100%; max-width: 900px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+  font-size: .85rem; color: var(--secondary-text-color); }
+#controls button { min-height: 36px; border-radius: 10px; border: 1px solid var(--divider-color); background: var(--card-background-color);
+  color: var(--primary-text-color); padding: 0 12px; font: inherit; }
+#controls input { width: 160px; }
+</style>
+</head>
+<body>
+<div class="top">Home</div>
+<main>
+  <div id="controls">
+    <label>Card width <input id="w" type="range" min="280" max="1000" step="10" value="1000"> <span id="wl"></span></label>
+    <button id="theme"></button>
+    <button id="ov" aria-pressed="false">Toggle manual override</button>
+    <span>Prototype: nothing is sent anywhere.</span>
+  </div>
+  <div id="col">
+    <div class="fake">Hallway · lights</div>
+    <div id="cardslot"></div>
+    <div class="fake">Energy today · 4.2 kWh</div>
+    <div class="fake">Hallway · motion clear</div>
+  </div>
+</main>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>

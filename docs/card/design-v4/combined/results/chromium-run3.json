@@ -1,0 +1,369 @@
+{
+ "browser": "chromium",
+ "throttle": 4,
+ "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "scenarios": {
+  "open_day": {
+   "renderMsP50": 0.7,
+   "renderMsP95": 4,
+   "renderMsMax": 4.6,
+   "frames": 68,
+   "p50": 16.7,
+   "p95": 16.8,
+   "max": 16.8,
+   "over20ms": 0,
+   "over34ms": 0,
+   "loaf": 0,
+   "state": "day"
+  },
+  "close_day": {
+   "renderMsP50": 0.2,
+   "renderMsP95": 1.2,
+   "renderMsMax": 1.7,
+   "frames": 67,
+   "p50": 16.7,
+   "p95": 16.7,
+   "max": 16.8,
+   "over20ms": 0,
+   "over34ms": 0,
+   "loaf": 0,
+   "state": "week"
+  },
+  "interrupt_open_then_back": {
+   "renderMsP50": 0.3,
+   "renderMsP95": 1,
+   "renderMsMax": 1.6,
+   "frames": 107,
+   "p50": 16.7,
+   "p95": 16.8,
+   "max": 16.8,
+   "over20ms": 0,
+   "over34ms": 0,
+   "atInterrupt": {
+    "x": 0.6961904825904767,
+    "v": 4.25799037300689
+   },
+   "afterInterrupt": {
+    "x": 0.8494734510221985,
+    "v": -4.834424528178093
+   },
+   "maxProgressStepPerFrame": 0.102,
+   "final": "week"
+  },
+  "interrupt_close_by_other_day": {
+   "renderMsP50": 0.7,
+   "renderMsP95": 1.4,
+   "renderMsMax": 1.6,
+   "frames": 107,
+   "p50": 16.7,
+   "p95": 16.7,
+   "max": 16.8,
+   "over20ms": 0,
+   "over34ms": 0,
+   "loaf": [],
+   "progressAtInterrupt": 0.24,
+   "chartTopMaxMovePerFramePx": 7.24,
+   "final": {
+    "work": [
+     [
+      28800,
+      21
+     ],
+     [
+      43200,
+      20.5
+     ],
+     [
+      61200,
+      21.5
+     ],
+     [
+      81000,
+      17
+     ]
+    ],
+    "scrollY": 0,
+    "sel": null,
+    "mode": "day",
+    "g": "none",
+    "active": 5
+   }
+  },
+  "tap_with_2px_jitter_selects_without_change": {
+   "selected": true,
+   "valuesUnchanged": true
+  },
+  "slow_vertical_slide_temp": {
+   "pxPerStep": 16,
+   "expectedSteps": 7,
+   "steps": {
+    "changes": 7,
+    "distinctSizes": [
+     -0.5
+    ],
+    "first": 21.5,
+    "last": 18
+   },
+   "lag": {
+    "frames": 327,
+    "medianPx": 0,
+    "maxPx": 0,
+    "preLockMaxPx": 2,
+    "maxUnfollowedJumpPx": 0.88
+   },
+   "fps": {
+    "renderMsP50": 0.2,
+    "renderMsP95": 0.9,
+    "renderMsMax": 5.1,
+    "frames": 389,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8,
+    "over20ms": 0,
+    "over34ms": 0
+   },
+   "loaf": 0,
+   "committed": [
+    61200,
+    18
+   ]
+  },
+  "trembling_finger_on_selected_point": {
+   "valuesUnchanged": true,
+   "gestureKinds": [
+    "pending",
+    "armed",
+    "none"
+   ],
+   "maxHandleWobblePx": 2.16
+  },
+  "fast_flick_up_temp": {
+   "steps": {
+    "changes": 5,
+    "distinctSizes": [
+     0.5,
+     1
+    ],
+    "first": 19,
+    "last": 22.5
+   },
+   "lag": {
+    "frames": 17,
+    "medianPx": 0,
+    "maxPx": 0,
+    "preLockMaxPx": 0,
+    "maxUnfollowedJumpPx": 0
+   },
+   "fps": {
+    "renderMsP50": 0.2,
+    "renderMsP95": 1.3,
+    "renderMsMax": 1.7,
+    "frames": 66,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8,
+    "over20ms": 0,
+    "over34ms": 0
+   }
+  },
+  "slow_horizontal_slide_time_unselected": {
+   "pxPerSlot": 11,
+   "steps": {
+    "changes": 6,
+    "distinctSizes": [
+     900
+    ],
+    "first": 24300,
+    "last": 29700
+   },
+   "lag": {
+    "frames": 265,
+    "medianPx": 0,
+    "maxPx": 2.23,
+    "preLockMaxPx": 2,
+    "maxUnfollowedJumpPx": 0.88
+   },
+   "fps": {
+    "renderMsP50": 0.1,
+    "renderMsP95": 0.9,
+    "renderMsMax": 4.3,
+    "frames": 335,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8,
+    "over20ms": 0,
+    "over34ms": 0
+   },
+   "committedTimes": [
+    29700,
+    30600,
+    43200,
+    48600,
+    54900,
+    61200,
+    81000
+   ]
+  },
+  "vertical_scroll_starting_on_unselected_point": {
+   "pageScrolledPx": 194,
+   "valuesUnchanged": true,
+   "selectionUnchanged": true,
+   "gestureKinds": [
+    "pending",
+    "ignored",
+    "none"
+   ]
+  },
+  "vertical_scroll_starting_on_chart_background": {
+   "pageScrolledPx": 192,
+   "valuesUnchanged": true
+  },
+  "hold_then_slide_temp_unselected": {
+   "pageScrolledPx": 0,
+   "kinds": [
+    "pending",
+    "armed",
+    "temp",
+    "none"
+   ],
+   "steps": {
+    "changes": 4,
+    "distinctSizes": [
+     0.5
+    ],
+    "first": 17,
+    "last": 19
+   },
+   "lag": {
+    "frames": 171,
+    "medianPx": 0,
+    "maxPx": 0,
+    "preLockMaxPx": 2,
+    "maxUnfollowedJumpPx": 2
+   },
+   "fps": {
+    "renderMsP50": 0.1,
+    "renderMsP95": 0.8,
+    "renderMsMax": 1.7,
+    "frames": 301,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 16.8,
+    "over20ms": 0,
+    "over34ms": 0
+   }
+  },
+  "grab_point_during_release_spring": {
+   "springAtGrab": {
+    "offY": -11.47,
+    "v": -84.1
+   },
+   "lag": {
+    "frames": 65,
+    "medianPx": 0,
+    "maxPx": 0,
+    "preLockMaxPx": 2,
+    "maxUnfollowedJumpPx": 0.88
+   },
+   "fps": {
+    "renderMsP50": 0.2,
+    "renderMsP95": 0.8,
+    "renderMsMax": 1.4,
+    "frames": 126,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8,
+    "over20ms": 0,
+    "over34ms": 0
+   }
+  },
+  "selection_zoom_interrupted_by_other_point": {
+   "zoomAtInterrupt": {
+    "k": 2.024,
+    "v": 9.29
+   },
+   "selectedSecond": true,
+   "maxHandleMovePerFramePx": 3.32,
+   "fps": {
+    "renderMsP50": 0.2,
+    "renderMsP95": 0.9,
+    "renderMsMax": 1,
+    "frames": 89,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 16.8,
+    "over20ms": 0,
+    "over34ms": 0
+   }
+  },
+  "swipe_to_next_day": {
+   "from": 1,
+   "to": 2,
+   "fps": {
+    "renderMsP50": 0.5,
+    "renderMsP95": 0.9,
+    "renderMsMax": 1.3,
+    "frames": 89,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 16.8,
+    "over20ms": 0,
+    "over34ms": 0
+   }
+  },
+  "sheet_open_interrupted_close": {
+   "openFps": {
+    "frames": 5,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.7,
+    "over20ms": 0,
+    "over34ms": 0
+   },
+   "loafOpen": [],
+   "loafClose": [],
+   "atInterrupt": {
+    "x": 0.662,
+    "v": 5.94
+   },
+   "firstFrameAfter": 0.764,
+   "maxStepPerFrame": 0.103,
+   "fps": {
+    "renderMsP50": 0.1,
+    "renderMsP95": 0.7,
+    "renderMsMax": 2,
+    "frames": 40,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8,
+    "over20ms": 0,
+    "over34ms": 0
+   }
+  },
+  "keyboard_only": {
+   "first": {
+    "before": [
+     23400,
+     21
+    ],
+    "after": [
+     24300,
+     22
+    ]
+   },
+   "aria": {
+    "role": "slider",
+    "text": "From 06:45, 22.0°"
+   },
+   "afterEscape": "week"
+  },
+  "ops_are_valid": {
+   "ops": 5,
+   "kinds": [
+    "move",
+    "set_temp"
+   ],
+   "error": null
+  }
+ }
+}
