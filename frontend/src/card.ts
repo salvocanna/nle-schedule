@@ -80,6 +80,12 @@ export class NleScheduleCard extends HTMLElement {
   declare ringFrame: () => void;
   declare ringQuant: () => void;
   declare ringAria: () => void;
+  declare ringPeriod: (sec: number) => { day: number; sp: SP; carry: boolean; from: number; to: number; seg: number } | null;
+  declare ringHeatArm: (y: number) => boolean;
+  declare ringHeatQuant: () => void;
+  declare ringHeatShow: (after: boolean) => void;
+  declare ringHeatEnd: (keep: boolean) => void;
+  declare ringHeatSet: (t: number, sec: number) => void;
 
   base!: Schedule;
   work!: Week;

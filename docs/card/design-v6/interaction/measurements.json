@@ -1,0 +1,160 @@
+{
+ "when": "2026-12-11T18:10:34.799Z",
+ "note": "Chromium: CDP touch, CPU throttled 4x. WebKit: mouse pointer, no throttle (Playwright WebKit has no CPU throttle or touch moves).",
+ "engines": {
+  "chromium": {
+   "hubDrag": {
+    "frames": {
+     "n": 408,
+     "p50": 16,
+     "p95": 17,
+     "max": 20,
+     "over20ms": 0
+    },
+    "steps": [
+     {
+      "px": 12,
+      "q": 19
+     },
+     {
+      "px": 28,
+      "q": 19.5
+     },
+     {
+      "px": 44,
+      "q": 20
+     },
+     {
+      "px": 60,
+      "q": 20.5
+     },
+     {
+      "px": 76,
+      "q": 21
+     }
+    ],
+    "pxBetweenSteps": [
+     16,
+     16,
+     16,
+     16
+    ],
+    "framesShowingStaleStep": {
+     "late": 13,
+     "judged": 408,
+     "maxRun": 1
+    },
+    "committed": {
+     "dirty": true,
+     "undo": 1
+    }
+   },
+   "tremble": {
+    "distinctValues": [
+     18.5
+    ],
+    "changeMade": false
+   },
+   "interrupt": {
+    "maxHubOpacityChangePerFrame": 0.118,
+    "undoEntriesAfterRegrab": 1
+   },
+   "rimScrub": {
+    "frames": {
+     "n": 321,
+     "p50": 16,
+     "p95": 17,
+     "max": 25,
+     "over20ms": 1
+    },
+    "returnFrames": {
+     "n": 31,
+     "p50": 16,
+     "p95": 17,
+     "max": 19,
+     "over20ms": 0
+    }
+   },
+   "externalRequests": []
+  },
+  "webkit": {
+   "hubDrag": {
+    "frames": {
+     "n": 123,
+     "p50": 16,
+     "p95": 19,
+     "max": 20,
+     "over20ms": 0
+    },
+    "steps": [
+     {
+      "px": 12,
+      "q": 19
+     },
+     {
+      "px": 28,
+      "q": 19.5
+     },
+     {
+      "px": 44,
+      "q": 20
+     },
+     {
+      "px": 60,
+      "q": 20.5
+     },
+     {
+      "px": 76,
+      "q": 21
+     }
+    ],
+    "pxBetweenSteps": [
+     16,
+     16,
+     16,
+     16
+    ],
+    "framesShowingStaleStep": {
+     "late": 0,
+     "judged": 123,
+     "maxRun": 0
+    },
+    "committed": {
+     "dirty": true,
+     "undo": 1
+    }
+   },
+   "tremble": {
+    "distinctValues": [
+     18.5
+    ],
+    "changeMade": false
+   },
+   "interrupt": {
+    "maxHubOpacityChangePerFrame": 0.122,
+    "undoEntriesAfterRegrab": 1
+   },
+   "rimScrub": {
+    "frames": {
+     "n": 118,
+     "p50": 16,
+     "p95": 19,
+     "max": 22,
+     "over20ms": 1
+    },
+    "returnFrames": {
+     "n": 32,
+     "p50": 16,
+     "p95": 19,
+     "max": 20,
+     "over20ms": 0
+    }
+   },
+   "externalRequests": []
+  }
+ },
+ "reducedMotion": {
+  "q": 19.5,
+  "t": "translate3d(0px, 0px, 0px)"
+ }
+}

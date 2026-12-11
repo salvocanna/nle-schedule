@@ -515,6 +515,148 @@ await check("reduced motion: the ring doesn't scale, the dot returns without a s
   await ctx.close();
 });
 
+// ---------- the ring's hub: the heat grip ----------
+const heat = (page) => page.evaluate(() => { const k = document.querySelector("nle-schedule-card"); const r = k.rg; return { mode: r.mode, q: r.h?.q ?? null, v0: r.h?.v0 ?? null, dirty: k.dirty(), t945: k.work[1].find((s) => s.time === 9.75 * 3600)?.temp }; });
+
+await check("360px hub hold + slow slide up: steady 0.5 °C steps, release = one pending change, preview sends nothing", async () => {
+  const { page, ctx, errors } = await open(360);
+  const c = card(page);
+  await ringLoaded(page);
+  await page.waitForFunction(() => document.querySelector("nle-schedule-card").edit);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(d.cx, d.cy);
+  await page.waitForTimeout(400);
+  let s = await heat(page);
+  assert.equal(s.mode, "heat");
+  assert.equal(s.v0, 19.5); // Tuesday 10:40: the 09:45 setpoint (19.65 shown as 19.5)
+  assert.equal(await c.locator(".hubv b").innerText(), "19.5°");
+  // a slow slide, 1 px per frame: the value changes in single 0.5 steps, never skipping
+  const seen = [19.5];
+  let y = d.cy;
+  for (let i = 0; i < 60; i++) { y -= 1; await t.move(d.cx, y); await page.waitForTimeout(16); const q = (await heat(page)).q; if (q !== seen.at(-1)) seen.push(q); }
+  assert.deepEqual(seen, [19.5, 20, 20.5, 21, 21.5], `steps: ${seen}`);
+  await page.screenshot({ path: join(shots, "ring-heat-360.png") });
+  assert.match(await c.locator(".scrub .sat").innerText(), /^now 09:45–17:45/);
+  await t.up();
+  await page.waitForTimeout(200);
+  s = await heat(page);
+  assert.equal(s.mode, "idle");
+  assert.equal(s.t945, 21.5);
+  assert.ok(s.dirty);
+  assert.match(await c.locator(".count").innerText(), /1\s*change/);
+  assert.match(await c.locator(".scrub .sat").innerText(), /Changed · not sent yet/);
+  await c.locator(".prevw").click();
+  await page.waitForFunction(() => window.__calls.length === 1);
+  const call = await page.evaluate(() => window.__calls[0]);
+  assert.equal(call.service, "preview_set_schedule");
+  assert.deepEqual(call.service_data.changes.map((o) => o.op), ["set_temp"]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("360px hub: a resting, trembling finger never changes the value; cancel reverts", async () => {
+  const { page, ctx } = await open(360);
+  await ringLoaded(page);
+  await page.waitForFunction(() => document.querySelector("nle-schedule-card").edit);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(d.cx, d.cy);
+  for (let i = 0; i < 25; i++) { await t.move(d.cx + (i % 3) - 1, d.cy + ((i * 7) % 7) - 3); await page.waitForTimeout(16); }
+  await page.waitForTimeout(200);
+  for (let i = 0; i < 40; i++) { await t.move(d.cx + (i % 3) - 1, d.cy + ((i * 7) % 7) - 3); await page.waitForTimeout(16); }
+  let s = await heat(page);
+  assert.equal(s.mode, "heat");
+  assert.equal(s.q, 19.5, "tremble changed the value");
+  await t.up();
+  await page.waitForTimeout(100);
+  s = await heat(page);
+  assert.ok(!s.dirty, "a still hold made a change");
+  await ctx.close();
+});
+
+await check("360px hub: a vertical scroll that starts on the number scrolls the page, changes nothing", async () => {
+  const { page, ctx, errors } = await open(360);
+  await page.setViewportSize({ width: 360, height: 420 });
+  await ringLoaded(page);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(d.cx, d.cy);
+  for (let i = 1; i <= 12; i++) { await t.move(d.cx, d.cy - i * 12); await page.waitForTimeout(16); }
+  await t.up();
+  await page.waitForTimeout(400);
+  const s = await heat(page);
+  assert.equal(s.mode, "idle");
+  assert.ok(!s.dirty);
+  assert.ok(await page.evaluate(() => scrollY) > 40, "page did not scroll");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("360px hub: grabbing again while the last change is on show continues from the new value", async () => {
+  const { page, ctx } = await open(360);
+  await ringLoaded(page);
+  await page.waitForFunction(() => document.querySelector("nle-schedule-card").edit);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(d.cx, d.cy);
+  await page.waitForTimeout(400);
+  for (let i = 1; i <= 20; i++) { await t.move(d.cx, d.cy + i * 2); await page.waitForTimeout(16); }
+  await t.up();
+  await page.waitForTimeout(300);
+  assert.equal((await heat(page)).t945, 18.5);
+  await t.down(d.cx, d.cy);
+  await page.waitForTimeout(400);
+  const s = await heat(page);
+  assert.equal(s.mode, "heat");
+  assert.equal(s.v0, 18.5);
+  await t.up();
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").undoStack.length), 1);
+  await ctx.close();
+});
+
+await check("768px heat by keyboard: ↑ on the dial warms now; after →, ↓ cools the period at the dot; the range does it for screen readers", async () => {
+  const { page, ctx, errors } = await open(768);
+  const c = card(page);
+  await ringLoaded(page);
+  await c.locator(".dial").focus();
+  await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(100);
+  assert.equal((await heat(page)).t945, 20);
+  for (let i = 0; i < 29; i++) await page.keyboard.press("ArrowRight"); // 10:40 → 10:45 → 17:45
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").work[1].find((s) => s.time === 17.75 * 3600).temp), 21.5);
+  assert.match(await c.locator(".sr").innerText(), /17:45 to 22:00: heat to 21\.5°/);
+  await page.keyboard.press("Escape");
+  const rng = c.locator(".heatnow");
+  assert.match(await rng.getAttribute("aria-valuetext"), /^20\.0°, from 09:45 until 17:45/);
+  await rng.focus();
+  assert.ok(await c.locator(".dial.kf").count(), "no focus ring on the dial");
+  await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(100);
+  assert.equal((await heat(page)).t945, 20.5);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("360px read-only hub: holding the number scrubs time; no heat control", async () => {
+  const { page, ctx } = await open(360, {}, "?admin=0");
+  const c = card(page);
+  await ringLoaded(page);
+  assert.ok(await c.locator(".heatnow").evaluate((e) => e.hidden));
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(d.cx, d.cy - 20);
+  await page.waitForTimeout(400);
+  assert.equal((await rg(page)).mode, "scrub");
+  await t.up();
+  await ctx.close();
+});
+
 await browser.close();
 server.close();
 for (const r of results) console.log(r.join("  "));
