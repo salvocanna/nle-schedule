@@ -1,0 +1,249 @@
+{
+ "ver": 2,
+ "name": "Sample",
+ "schedule_mode": "HEAT",
+ "days": {
+  "0": {
+   "0": {
+    "time": 23400,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.03
+   },
+   "1": {
+    "time": 30600,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 18.5
+   },
+   "2": {
+    "time": 43200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 18.98
+   },
+   "3": {
+    "time": 61200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.5
+   },
+   "4": {
+    "time": 81000,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 17.0
+   }
+  },
+  "1": {
+   "0": {
+    "time": 23400,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.0
+   },
+   "1": {
+    "time": 30600,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 18.53
+   },
+   "2": {
+    "time": 43200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 19.0
+   },
+   "3": {
+    "time": 48600,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 18.5
+   },
+   "4": {
+    "time": 54900,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 20.0
+   },
+   "5": {
+    "time": 61200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.5
+   },
+   "6": {
+    "time": 81000,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 16.98
+   }
+  },
+  "2": {
+   "0": {
+    "time": 23400,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 20.98
+   },
+   "1": {
+    "time": 30600,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 18.5
+   },
+   "2": {
+    "time": 43200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 19.0
+   },
+   "3": {
+    "time": 61200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.5
+   },
+   "4": {
+    "time": 81000,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 16.98
+   }
+  },
+  "3": {
+   "0": {
+    "time": 23400,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.0
+   },
+   "1": {
+    "time": 30600,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 18.5
+   },
+   "2": {
+    "time": 43200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 19.0
+   },
+   "3": {
+    "time": 48600,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 18.5
+   },
+   "4": {
+    "time": 54900,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 19.98
+   },
+   "5": {
+    "time": 61200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.5
+   },
+   "6": {
+    "time": 81000,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 17.0
+   }
+  },
+  "4": {
+   "0": {
+    "time": 23400,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.0
+   },
+   "1": {
+    "time": 30600,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 18.5
+   },
+   "2": {
+    "time": 43200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 19.03
+   },
+   "3": {
+    "time": 61200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.48
+   },
+   "4": {
+    "time": 81000,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 17.0
+   },
+   "5": {
+    "time": 83700,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 16.5
+   }
+  },
+  "5": {
+   "0": {
+    "time": 28800,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.03
+   },
+   "1": {
+    "time": 43200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 20.5
+   },
+   "2": {
+    "time": 61200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.5
+   },
+   "3": {
+    "time": 81000,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 17.03
+   }
+  },
+  "6": {
+   "0": {
+    "time": 28800,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.0
+   },
+   "1": {
+    "time": 43200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 20.5
+   },
+   "2": {
+    "time": 61200,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 21.5
+   },
+   "3": {
+    "time": 81000,
+    "type": "HEAT",
+    "entry_type": "setpoint",
+    "temp": 16.98
+   }
+  }
+ }
+}
