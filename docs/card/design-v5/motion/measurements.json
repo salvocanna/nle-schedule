@@ -1,0 +1,151 @@
+{
+  "chromium_4x": {
+    "scrub_slow": {
+      "frames": {
+        "n": 260,
+        "mean": 16.67,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8
+      },
+      "over20ms": 0,
+      "over33ms": 0,
+      "longAnimationFrames": 0,
+      "fingerToDotDeg": {
+        "n": 260,
+        "mean": 0.35,
+        "p50": 0,
+        "p95": 1,
+        "max": 1
+      },
+      "fingerToDotPxAtRing": {
+        "n": 260,
+        "mean": 0.18,
+        "p50": 0,
+        "p95": 0.53,
+        "max": 0.53
+      },
+      "readoutSteps": 12
+    },
+    "scrub_fast": {
+      "frames": {
+        "n": 41,
+        "mean": 16.67,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8
+      },
+      "over20ms": 0,
+      "over33ms": 0,
+      "longAnimationFrames": 0,
+      "fingerToDotDeg": {
+        "n": 41,
+        "mean": 2.93,
+        "p50": 0,
+        "p95": 6,
+        "max": 6
+      }
+    },
+    "release_return": {
+      "frames": {
+        "n": 55,
+        "mean": 16.67,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8
+      },
+      "over20ms": 0,
+      "over33ms": 0,
+      "longAnimationFrames": 0,
+      "settledFrames": 39,
+      "maxDegPerFrame": 17.21
+    },
+    "interrupted_return": {
+      "frames": {
+        "n": 51,
+        "mean": 16.67,
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8
+      },
+      "over20ms": 0,
+      "over33ms": 0,
+      "longAnimationFrames": 0,
+      "maxDegPerFrame": 13.79,
+      "endedIn": "scrub"
+    },
+    "tremble": {
+      "±1px": {
+        "armedDespiteTremble": true,
+        "readoutChangesOnRing": 0,
+        "readoutChangesOutward": 0,
+        "events": 90
+      },
+      "±3px": {
+        "armedDespiteTremble": true,
+        "readoutChangesOnRing": 4,
+        "readoutChangesOutward": 2,
+        "events": 90
+      }
+    },
+    "tap_vs_hold": {
+      "60ms": "tap → today opened",
+      "150ms": "tap → today opened",
+      "250ms": "tap → today opened",
+      "300ms": "tap → today opened",
+      "340ms": "hold → scrub, no tap",
+      "400ms": "hold → scrub, no tap",
+      "600ms": "hold → scrub, no tap"
+    },
+    "tap_open_today": {
+      "frames": {
+        "n": 58,
+        "mean": 16.67,
+        "p50": 16.7,
+        "p95": 16.8,
+        "max": 16.8
+      },
+      "over20ms": 0,
+      "over33ms": 0,
+      "longAnimationFrames": 0
+    },
+    "scroll_from_ring": {
+      "scrolledPx": 147,
+      "ringMode": "idle",
+      "dayOpened": false
+    }
+  },
+  "webkit_mouse": {
+    "scrub_slow": {
+      "frames": {
+        "n": 109,
+        "mean": 16.67,
+        "p50": 17,
+        "p95": 19,
+        "max": 19
+      },
+      "over20ms": 0,
+      "over33ms": 0,
+      "longAnimationFrames": 0,
+      "fingerToDotDeg": {
+        "n": 82,
+        "mean": 0.81,
+        "p50": 1.01,
+        "p95": 1.74,
+        "max": 1.76
+      }
+    },
+    "release_return": {
+      "frames": {
+        "n": 55,
+        "mean": 16.65,
+        "p50": 17,
+        "p95": 19,
+        "max": 19
+      },
+      "over20ms": 0,
+      "over33ms": 0,
+      "longAnimationFrames": 0
+    }
+  }
+}

@@ -58,6 +58,15 @@ async function open(width, opts = {}, query = "") {
   await page.waitForTimeout(100);
   return { page, ctx, errors };
 }
+const dayOpen = (page) => page.waitForFunction(() => { const k = document.querySelector("nle-schedule-card"); return k.edit && k.morph.x > 0.98 && k.shadowRoot.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
+const ringLoaded = (page) => page.waitForFunction(() => !!document.querySelector("nle-schedule-card").rg);
+// The list editor now opens from a day's inspector ("List"); the ring's tap opens today.
+async function openList(page) {
+  await ringLoaded(page);
+  await card(page).locator(".dial").click();
+  await dayOpen(page);
+  await card(page).locator(".insp .list").click();
+}
 const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const card = (page) => page.locator("nle-schedule-card");
 
@@ -128,7 +137,7 @@ for (const w of [280, 360, 768, 1280]) {
 
   await check(`${w}px editor: list edit → review shows diff, request, nothing sent`, async () => {
     const { page, ctx, errors } = await open(w);
-    await card(page).locator(".hero .edit").click();
+    await openList(page);
     const ed = page.locator("nle-schedule-editor");
     const dlg = ed.locator("dialog[data-name=main]");
     await dlg.waitFor({ state: "visible" });
@@ -173,7 +182,7 @@ for (const w of [280, 360, 768, 1280]) {
 
 await check("360px timeline: drag a handle moves by 15-min steps and commits on release", async () => {
   const { page, ctx, errors } = await open(360);
-  await card(page).locator(".hero .edit").click();
+  await openList(page);
   const ed = page.locator("nle-schedule-editor");
   await ed.getByRole("button", { name: "Timeline" }).click();
   await page.waitForTimeout(100);
@@ -201,7 +210,7 @@ await check("360px timeline: drag a handle moves by 15-min steps and commits on 
 
 await check("1280px editor shows list and timeline side by side", async () => {
   const { page, ctx } = await open(1280);
-  await card(page).locator(".hero .edit").click();
+  await openList(page);
   const ed = page.locator("nle-schedule-editor");
   await ed.locator(".timeline").waitFor({ state: "visible" });
   assert.ok(await ed.locator(".list").isVisible());
@@ -210,7 +219,7 @@ await check("1280px editor shows list and timeline side by side", async () => {
 
 await check("copy day, undo, redo", async () => {
   const { page, ctx } = await open(768);
-  await card(page).locator(".hero .edit").click();
+  await openList(page);
   const ed = page.locator("nle-schedule-editor");
   await ed.getByRole("button", { name: "Copy…" }).click();
   await ed.getByRole("checkbox", { name: "Saturday" }).check();
@@ -226,7 +235,7 @@ await check("copy day, undo, redo", async () => {
 
 await check("stale schedule: review says nothing applied, offers start over", async () => {
   const { page, ctx } = await open(768, {}, "?stale=1");
-  await card(page).locator(".hero .edit").click();
+  await openList(page);
   const ed = page.locator("nle-schedule-editor");
   await ed.locator(".list li.row").first().locator(".ctl.temp .btn").nth(1).click();
   await ed.getByRole("button", { name: /Review changes/ }).click();
@@ -239,7 +248,7 @@ await check("stale schedule: review says nothing applied, offers start over", as
 await check("non-admin: read-only, no edit controls, days don't open", async () => {
   const { page, ctx } = await open(360, {}, "?admin=0");
   const c = card(page);
-  assert.equal(await c.locator(".hero .edit").isVisible(), false);
+  assert.equal(await c.locator(".insp").evaluate((e) => e.inert), true, "week view: the day's inspector must be inert");
   assert.equal(await c.locator(".bar").isVisible(), false);
   assert.equal(await c.locator(".row").first().getAttribute("aria-disabled"), "true");
   await c.locator(".row").nth(2).click();
@@ -291,7 +300,7 @@ await check("dark theme follows HA variables", async () => {
 await check("reduced motion: no transitions, no editor pop animation", async () => {
   const { page, ctx } = await open(360, { reducedMotion: "reduce" });
   assert.equal(await card(page).locator(".arcs circle").first().evaluate((e) => getComputedStyle(e).transitionDuration), "0s");
-  await card(page).locator(".hero .edit").click();
+  await openList(page);
   const d = page.locator("nle-schedule-editor dialog[data-name=main]");
   assert.equal(await d.evaluate((e) => getComputedStyle(e).animationDuration), "0s");
   await ctx.close();
@@ -299,7 +308,10 @@ await check("reduced motion: no transitions, no editor pop animation", async () 
 
 await check("Escape closes the editor and returns focus to the opener", async () => {
   const { page, ctx } = await open(768);
-  const btn = card(page).locator(".hero .edit");
+  await ringLoaded(page);
+  await card(page).locator(".dial").click();
+  await dayOpen(page);
+  const btn = card(page).locator(".insp .list");
   await btn.focus(); await page.keyboard.press("Enter");
   await page.locator("nle-schedule-editor dialog[data-name=main]").waitFor({ state: "visible" });
   await page.keyboard.press("Escape");
@@ -315,7 +327,191 @@ await check("list editor is locked while inline changes are pending", async () =
   await page.waitForFunction(() => { const k = document.querySelector("nle-schedule-card"); return k.edit && k.morph.x > 0.98 && k.shadowRoot.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
   await c.locator(".handles .h[tabindex='0']").first().focus();
   await page.keyboard.press("ArrowUp");
-  assert.equal(await c.locator(".hero .edit").isDisabled(), true);
+  assert.equal(await c.locator(".insp .list").isDisabled(), true);
+  await ctx.close();
+});
+
+
+// ---------- the ring ----------
+// Touch through CDP so hold, slide and scroll are real touch sequences.
+async function touch(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
+  return { down: (x, y) => send("touchStart", x, y), move: (x, y) => send("touchMove", x, y), up: () => send("touchEnd") };
+}
+async function dialBox(page) {
+  const b = await card(page).locator(".dial").boundingBox();
+  return { cx: b.x + b.width / 2, cy: b.y + b.height / 2, r: b.width * 0.38 };
+}
+const at = (d, hours, rr = 1) => { const a = (hours / 24) * 2 * Math.PI; return [d.cx + d.r * rr * Math.sin(a), d.cy - d.r * rr * Math.cos(a)]; };
+const rg = (page) => page.evaluate(() => { const r = document.querySelector("nle-schedule-card").rg; return { mode: r.mode, a: r.a.x, on: r.on.x, q: r.q }; });
+
+await check("360px ring tap: week → today's chart → the point in effect now → deselect; from another day it glides to today", async () => {
+  const { page, ctx, errors } = await open(360);
+  const c = card(page);
+  await ringLoaded(page);
+  await c.locator(".dial").tap();
+  await dayOpen(page);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").active), 1);
+  await page.waitForTimeout(300);
+  await c.locator(".dial").tap();
+  await page.waitForTimeout(300);
+  // Tuesday 10:40: the 09:45 setpoint is in effect
+  assert.match(await c.locator(".insp .tval").innerText(), /09:45/);
+  await c.locator(".dial").tap();
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").selected), null);
+  await c.locator(".next").click();
+  await c.locator(".next").click();
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").active), 3);
+  await c.locator(".dial").tap();
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").active), 1);
+  assert.equal(await page.evaluate(() => Math.round(document.querySelector("nle-schedule-card").dayPos.x)), 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("360px ring hold + slide: scrubs today, header shows that time, release springs home; no day opens", async () => {
+  const { page, ctx, errors } = await open(360);
+  const c = card(page);
+  await ringLoaded(page);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  const [x0, y0] = at(d, 10.67);
+  await t.down(x0, y0);
+  await page.waitForTimeout(150);
+  assert.equal((await rg(page)).mode, "pending");
+  await page.waitForTimeout(250);
+  assert.equal((await rg(page)).mode, "scrub");
+  // slide clockwise to 17:45, outside the ring (15-minute steps out there; the ring uncovered)
+  for (let h = 10.67; h <= 17.75; h += 0.25) { const [x, y] = at(d, h, 1.9); await t.move(x, y); await page.waitForTimeout(16); }
+  const [x1, y1] = at(d, 17.75, 1.9);
+  await t.move(x1, y1);
+  await page.waitForTimeout(250);
+  assert.match(await c.locator(".scrub .sat").innerText(), /at 17:45/);
+  assert.match(await c.locator(".scrub .span").innerText(), /17:45–22:00/);
+  assert.equal(await c.locator(".arcs circle.hot").count(), 1);
+  await page.screenshot({ path: join(shots, "ring-scrub-360.png") });
+  await t.up();
+  await page.waitForTimeout(900);
+  const s = await rg(page);
+  assert.equal(s.mode, "idle");
+  assert.ok(s.on < 0.01, `readout still shown ${s.on}`);
+  assert.ok(Math.abs(s.a - 640 * 60) < 2, `dot not home: ${s.a}`);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").mode), "week");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("360px ring under 4x CPU throttle: a trembling hold still arms and stays armed (capture handover)", async () => {
+  const { page, ctx } = await open(360);
+  await ringLoaded(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  const d = await dialBox(page);
+  const t = await touch(page);
+  const [x, y] = at(d, 0);
+  await t.down(x, y);
+  for (let i = 0; i < 20; i++) { await t.move(x + (i % 3) - 1, y + ((i * 7) % 5) - 2); await page.waitForTimeout(16); }
+  await page.waitForTimeout(150);
+  assert.equal((await rg(page)).mode, "scrub");
+  for (let h = 0; h <= 3; h += 0.25) { await t.move(...at(d, h, 1.5)); await page.waitForTimeout(16); }
+  assert.equal((await rg(page)).mode, "scrub");
+  await t.up();
+  await ctx.close();
+});
+
+await check("360px ring: a vertical scroll that starts on the ring scrolls the page, arms nothing", async () => {
+  const { page, ctx, errors } = await open(360);
+  await page.setViewportSize({ width: 360, height: 420 });
+  await ringLoaded(page);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(d.cx, d.cy + 20);
+  for (let i = 1; i <= 12; i++) { await t.move(d.cx, d.cy + 20 - i * 12); await page.waitForTimeout(16); }
+  await t.up();
+  await page.waitForTimeout(500);
+  const s = await rg(page);
+  assert.equal(s.mode, "idle");
+  assert.ok(s.on < 0.01);
+  assert.ok(await page.evaluate(() => scrollY) > 40, "page did not scroll");
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").mode), "week");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("768px ring keyboard: arrows look through the day, Escape returns, Enter opens today", async () => {
+  const { page, ctx, errors } = await open(768);
+  const c = card(page);
+  await ringLoaded(page);
+  assert.match(await c.locator("#ringdesc").textContent(), /^Today: .*until 03:30/);
+  await c.locator(".dial").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(300);
+  assert.match(await c.locator(".scrub .sat").innerText(), /at 10:45/);
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.waitForTimeout(300);
+  assert.match(await c.locator(".scrub .sat").innerText(), /at 11:45/);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  assert.equal((await rg(page)).mode, "idle");
+  await page.keyboard.press("Enter");
+  await dayOpen(page);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").active), 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("768px ring mouse drag scrubs at once", async () => {
+  const { page, ctx } = await open(768);
+  await ringLoaded(page);
+  const d = await dialBox(page);
+  const [x0, y0] = at(d, 10.67);
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  for (let h = 10.67; h >= 6; h -= 0.25) { const [x, y] = at(d, h); await page.mouse.move(x, y); }
+  await page.mouse.move(...at(d, 6));
+  await page.waitForTimeout(250); // the readout settles onto a resting pointer (smoothed against tremble)
+  assert.equal((await rg(page)).mode, "scrub");
+  assert.match(await card(page).locator(".scrub .sat").innerText(), /at 06:00/);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").mode), "week", "a drag must not count as a tap");
+  await ctx.close();
+});
+
+await check("360px read-only ring: tap explains the hold; hold still scrubs", async () => {
+  const { page, ctx } = await open(360, {}, "?admin=0");
+  const c = card(page);
+  await ringLoaded(page);
+  await c.locator(".dial").tap();
+  await page.waitForTimeout(400);
+  assert.match(await c.locator(".scrub .sat").innerText(), /Hold the ring/);
+  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").mode), "week");
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(...at(d, 10.67));
+  await page.waitForTimeout(400);
+  assert.equal((await rg(page)).mode, "scrub");
+  await t.up();
+  await ctx.close();
+});
+
+await check("reduced motion: the ring doesn't scale, the dot returns without a sweep", async () => {
+  const { page, ctx } = await open(360, { reducedMotion: "reduce" });
+  await ringLoaded(page);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(...at(d, 10.67));
+  await page.waitForTimeout(400);
+  for (let h = 10.67; h <= 14; h += 0.25) { await t.move(...at(d, h, 1.5)); await page.waitForTimeout(16); }
+  const sc = await card(page).locator(".dial svg").evaluate((e) => e.style.transform);
+  assert.match(sc, /scale\(1(\.0+)?\)/);
+  await t.up();
+  await page.waitForTimeout(50);
+  assert.ok(Math.abs((await rg(page)).a - 640 * 60) < 2);
   await ctx.close();
 });
 

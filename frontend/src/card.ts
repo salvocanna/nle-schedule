@@ -20,6 +20,8 @@ let editLoaded = false;
 let motionMQ: MediaQueryList | undefined;
 let editP: Promise<void> | undefined;
 let hapM: typeof import("./haptics.ts") | undefined;
+let ringP: Promise<void> | undefined;
+let ringLoaded = false;
 
 export class NleScheduleCard extends HTMLElement {
   // ---------- editing (edit.ts, loaded on first use or when idle) ----------
@@ -48,6 +50,36 @@ export class NleScheduleCard extends HTMLElement {
   declare openSheet: (open: boolean) => void;
   declare onKey: (e: KeyboardEvent) => void;
   declare select: (uid: number | null, haptic?: boolean) => void;
+
+  // ---------- the ring as a control (ring.ts, loaded when idle or on first touch) ----------
+  rg?: import("./ring.ts").RingState;
+  /** Seconds since midnight now (home time zone), refreshed with the header. */
+  nowSec = 0;
+  loadRing() {
+    return (ringP ??= import("./ring.ts").then((m) => { m.install(NleScheduleCard.prototype); ringLoaded = true; }));
+  }
+  /** Run a ring handler now if it is loaded, else as soon as it is. */
+  ring(fn: (c: this) => void) {
+    if (ringLoaded) fn(this);
+    else void this.loadRing().then(() => fn(this));
+  }
+  declare ringInit: () => import("./ring.ts").RingState;
+  declare ringEvent: (e: Event) => void;
+  declare ringDown: (e: PointerEvent) => void;
+  declare ringMove: (e: PointerEvent) => void;
+  declare ringUp: (e: PointerEvent, cancelled: boolean) => void;
+  declare ringArm: (x: number, y: number) => void;
+  declare ringFollow: (x: number, y: number, t: number) => void;
+  declare ringEnd: (fling: boolean) => void;
+  declare ringClick: () => void;
+  declare ringTap: () => void;
+  declare ringHint: () => void;
+  declare ringKey: (e: KeyboardEvent) => void;
+  declare ringBlur: () => void;
+  declare ringShow: (say?: boolean) => void;
+  declare ringFrame: () => void;
+  declare ringQuant: () => void;
+  declare ringAria: () => void;
 
   base!: Schedule;
   work!: Week;
@@ -184,7 +216,7 @@ export class NleScheduleCard extends HTMLElement {
       this.editor = document.createElement("nle-schedule-editor") as NonNullable<NleScheduleCard["editor"]>;
       this.sr.appendChild(this.editor);
     }
-    this.editor.open({ hass: this._hass, sensorEntity: this.config.entity, climateEntity: this.config.climate_entity, day: this.mode === "day" ? this.active : null, opener: this.$(".edit"), tz: this.live.tz });
+    this.editor.open({ hass: this._hass, sensorEntity: this.config.entity, climateEntity: this.config.climate_entity, day: this.mode === "day" ? this.active : null, opener: this.$(".list"), tz: this.live.tz });
   }
 
   connectedCallback() {
@@ -201,6 +233,7 @@ export class NleScheduleCard extends HTMLElement {
     // Paint the chart once, invisibly, soon after load, so the first real open doesn't pay for it.
     const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 200));
     idle(() => {
+      void this.loadRing().then(() => this.ringInit());
       if (this.canEdit) void this.loadEdit();
       if (this.mode !== "week" || this.morph.x > 0) return;
       this.warming = 3;
@@ -217,14 +250,13 @@ export class NleScheduleCard extends HTMLElement {
     this.sr.innerHTML = `<style>${css}</style>
 <div class="card">
   <header class="hero" role="status">
-    <div class="dial" aria-hidden="true"><span class="glow"></span>
-      <svg viewBox="0 0 100 100"><circle class="track" r="38" cx="50" cy="50"/><g class="arcs"></g>
+    <div class="dial" role="button" tabindex="0" aria-label="Today"><span class="glow"></span>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" r="38" cx="50" cy="50"/><g class="arcs"></g>
         <g class="ringnow"><circle class="nh" r="6.5"/><circle class="nd" r="4.5"/></g></svg>
-      <div class="roomt"><b></b><span>inside</span></div></div>
+      <div class="roomt" aria-hidden="true"><b></b><span>inside</span></div></div>
     <div class="htxt"><h2></h2>
       <div class="mode"><span class="ico"></span><span class="mt"></span></div>
       <div class="tgt"><b></b><span class="until"></span></div></div>
-    <button class="ib edit" aria-label="Edit as a list" aria-haspopup="dialog" title="Edit as a list">${ICON.edit}</button>
   </header>
   <p class="msg" role="status"></p>
   <div class="stage">
@@ -256,7 +288,7 @@ export class NleScheduleCard extends HTMLElement {
     <div class="insp">
       <div class="layer empty">
         <div class="r1"><span class="hinttext">Tap a point to edit it. Drag it sideways to move it. Hold the chart to add a point.</span></div>
-        <div class="r2"><button class="tb add0">${ICON.plus}Add point</button></div>
+        <div class="r2"><button class="tb add0">${ICON.plus}Add point</button><button class="tb list" aria-label="Edit as a list" aria-haspopup="dialog">${ICON.edit}List</button></div>
       </div>
       <div class="layer selp">
         <div class="r1">
@@ -348,7 +380,12 @@ export class NleScheduleCard extends HTMLElement {
     on(".done", () => this.edit && this.openSheet(false));
     on(".scrim", () => this.edit && this.openSheet(false));
     on(".discard", () => this.edit && this.discardAll());
-    on(".edit", () => this.openListEditor());
+    on(".list", () => this.openListEditor());
+    // the ring
+    const dial = this.$(".dial");
+    // (ring.ts adds the rest of its listeners when it loads)
+    // A press that lands before ring.ts has loaded only loads it (replaying it late could arm a hold).
+    for (const t of ["pointerdown", "click", "keydown"]) dial.addEventListener(t, (e) => ringLoaded || t != "pointerdown" ? this.ring((c) => c.ringEvent(e)) : this.loadRing());
     this.$(".sheet .body").addEventListener("click", (e) => (e.target as HTMLElement).closest(".over") && this.startOver());
 
     // gestures
@@ -434,9 +471,9 @@ export class NleScheduleCard extends HTMLElement {
     card.classList.toggle("empty", !!this.msg || !this.base);
     card.classList.toggle("ro", !this.canEdit);
     this.$(".msg").textContent = this.msg;
-    const ed = this.$(".edit") as HTMLButtonElement;
+    const ed = this.$(".list") as HTMLButtonElement;
     ed.disabled = this.dirty();
-    ed.title = ed.disabled ? "Preview or discard your changes first" : "Edit as a list";
+    ed.title = ed.disabled ? "Preview or discard changes first" : "Edit as a list";
     if (!this.base || this.msg) return;
     if (!this.canEdit && this.mode === "day") this.closeDay();
     if (!this.L) {
@@ -502,7 +539,8 @@ export class NleScheduleCard extends HTMLElement {
       el.setAttribute("stroke-linecap", segs.length > 1 ? "round" : "butt");
     });
     const ang = (sec / DAY_SECONDS) * 2 * Math.PI;
-    this.$(".ringnow").setAttribute("transform", `translate(${(50 + R * Math.sin(ang)).toFixed(2)} ${(50 - R * Math.cos(ang)).toFixed(2)})`);
+    this.nowSec = sec;
+    if (!this.rg) this.$(".ringnow").setAttribute("transform", `translate(${(50 + R * Math.sin(ang)).toFixed(2)} ${(50 - R * Math.cos(ang)).toFixed(2)})`);
     this.$(".roomt b").textContent = room !== undefined ? `${room.toFixed(1)}°` : "–";
     // what happens next: the first later setpoint whose temperature differs
     let next = "", until = "";
@@ -954,6 +992,7 @@ export class NleScheduleCard extends HTMLElement {
     insp.style.transform = `translate3d(0,${((1 - ui) * 14).toFixed(2)}px,0)`;
     insp.style.visibility = ui < 0.002 && !inDay ? "hidden" : "visible";
     insp.style.pointerEvents = inDay ? "auto" : "none";
+    insp.inert = !inDay; // the week view has no inspector to tab into
     const sv = this.selS.x;
     const empty = this.$(".empty"), selp = this.$(".selp");
     empty.style.opacity = clamp(1 - sv * 1.6, 0, 1).toFixed(3);

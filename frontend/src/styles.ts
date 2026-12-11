@@ -33,7 +33,8 @@ export const css = `
 }
 /* heading (from s2): a 24-hour ring of today's schedule, room temperature inside, status beside */
 .hero { position: relative; display: flex; align-items: center; gap: 14px; padding: 2px 4px 4px; margin-bottom: 8px; }
-.dial { position: relative; flex: 0 0 auto; width: 92px; height: 92px; }
+.dial { position: relative; flex: 0 0 auto; width: 92px; height: 92px; border-radius: 50%; outline: none; }
+.dial:focus-visible { box-shadow: 0 0 0 2px var(--hc-accent); }
 .dial svg { position: relative; width: 100%; height: 100%; overflow: visible; }
 .dial .track { fill: none; stroke: color-mix(in srgb, var(--hc-fg) 8%, transparent); stroke-width: 9; }
 .arcs { transform-origin: 50px 50px; transform-box: view-box; }
@@ -189,8 +190,7 @@ button.tb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; str
 @media (prefers-reduced-motion: reduce) { .heating .dial .glow, .mode.heat svg { animation: none; } .heating .dial .glow { opacity: .6; } .arcs circle, .tgt b { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* production additions: list-editor button, empty/message state, read-only, service result lines */
-.hero .edit { position: relative; align-self: flex-start; flex: 0 0 auto; color: var(--hc-fg2); }
-.card.ro .hero .edit, .card.ro .bar, .card.ro .legend .hint { display: none; }
+.card.ro .bar, .card.ro .legend .hint { display: none; }
 .card.ro .row { cursor: default; }
 .msg { display: none; margin: 4px 4px 10px; color: var(--hc-fg2); font-size: .9rem; }
 .card.empty .msg { display: block; }
