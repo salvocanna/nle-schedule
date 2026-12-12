@@ -10,6 +10,8 @@
     "check": "tsc --noEmit -p . && node --test test/*.test.ts && node build.mjs && node e2e/run.mjs"
   },
   "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "esbuild": "^0.28.2",
     "lit": "^3.3.3",
     "playwright-core": "^1.65.2",
@@ -20,5 +22,10 @@
     "onlyBuiltDependencies": [
       "esbuild"
     ]
+  },
+  "dependencies": {
+    "motion": "15.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
