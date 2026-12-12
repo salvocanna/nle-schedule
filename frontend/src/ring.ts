@@ -59,6 +59,9 @@ export interface RingState {
   fq: number; ft: number; // smoothed cursor and its time
   dist: number; // finger's distance from the centre (px)
   fine: boolean; // 15-minute steps (finger outside the ring) or 30
+  lv: number; // the hub value's lean + pop (px), mirrored larger on the big dial
+  z: Spring; // the held dial grown large (1) or back in the header (0)
+  zm: { c0x: number; c0y: number; x: number; y: number; s0: number; D: number } | null; // its geometry while shown
 }
 
 // Kept here, not in styles.ts: the card's eager CSS is part of its size budget.
@@ -71,7 +74,23 @@ const CSS = `.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-pat
 .roomt{will-change:opacity}
 .dial.heatgrip .arcs circle.hot{transition:none}
 .dial.kf{box-shadow:0 0 0 2px var(--hc-accent)}
-@container (max-width: 330px){.hubv b{font-size:17px}.hubv span{font-size:8px}}`;
+@container (max-width: 330px){.hubv b{font-size:17px}.hubv span{font-size:8px}}
+.zoom{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;color:var(--hc-fg)}
+.zoom:not(:popover-open){display:none}
+.zbg{position:absolute;inset:0;background:color-mix(in srgb,var(--hc-bg) 80%,transparent);opacity:0;will-change:opacity}
+.zr{position:absolute;left:0;top:0;border-radius:50%;background:var(--hc-bg);box-shadow:0 14px 44px rgba(0,0,0,.28),0 0 0 1px var(--hc-line);transform-origin:50% 50%;will-change:transform}
+.zr svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.zr .track{fill:none;stroke:color-mix(in srgb,var(--hc-fg) 8%,transparent);stroke-width:9}
+.zr .hr{font-size:4.3px;fill:var(--hc-fg2);text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
+.zoom.scrubbing .arcs circle:not(.hot){opacity:.32 !important}
+.zoom.heatgrip .arcs circle.hot{transition:none}
+.zc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;opacity:0}
+.za{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;max-width:62%}
+.zt{font-size:56px;font-weight:650;letter-spacing:-.04em;line-height:1;margin:4px 0 3px;font-variant-numeric:tabular-nums;will-change:transform}
+.zs{font-size:13.5px;color:var(--hc-fg2);font-variant-numeric:tabular-nums;max-width:62%}
+.zc i{width:0;height:0;border:7px solid transparent;opacity:0;margin:6px 0}
+.zoom.heatgrip .zc i{opacity:.5}
+.zc i.up{border-bottom-color:var(--hc-fg);border-top:0}.zc i.dn{border-top-color:var(--hc-fg);border-bottom:0}`;
 
 const methods: ThisType<C> & Partial<C> = {
   ringInit() {
@@ -82,7 +101,8 @@ const methods: ThisType<C> & Partial<C> = {
     const off = new Spring(0, { k: 520, zeta: 1, eps: 2 }, this.anim);
     const hs = new Spring(0, { k: 420, zeta: 1, eps: 0.002 }, this.anim);
     const hp = new Spring(0, { k: 700, zeta: 0.5, eps: 0.002 }, this.anim);
-    this.anim.track(a, s, on, off, hs, hp);
+    const z = new Spring(0, { k: 340, zeta: 0.8, eps: 0.001 }, this.anim);
+    this.anim.track(a, s, on, off, hs, hp, z);
     hap.mountHaptics(this.sr);
     const st = document.createElement("style");
     st.textContent = CSS;
@@ -116,7 +136,7 @@ const methods: ThisType<C> & Partial<C> = {
     lis("touchmove", (e) => (this.rg?.mode === "scrub" || this.rg?.mode === "heat") && e.preventDefault(), { passive: false });
     lis("contextmenu", (e) => e.preventDefault());
     queueMicrotask(() => this.ringAria());
-    this.rg = { a, off, s, on, hs, hp, grip: "time", h: null, lingerT: 0, mode: "idle", id: -1, type: "", x0: 0, y0: 0, lx: 0, ly: 0, timer: 0, cx: 0, cy: 0, px: 1, last: null, cursor: 0, locked: false, q: 0, seg: -1, suppress: false, samples: [], hintT: 0, fx: null, fy: null, today: Math.floor(this.nowWeekMinute() / 1440), nm: "", fq: 0, ft: 0, dist: 40, fine: false };
+    this.rg = { a, off, s, on, hs, hp, grip: "time", h: null, lingerT: 0, mode: "idle", id: -1, type: "", x0: 0, y0: 0, lx: 0, ly: 0, timer: 0, cx: 0, cy: 0, px: 1, last: null, cursor: 0, locked: false, q: 0, seg: -1, suppress: false, samples: [], hintT: 0, fx: null, fy: null, today: Math.floor(this.nowWeekMinute() / 1440), nm: "", fq: 0, ft: 0, dist: 40, fine: false, lv: 0, z, zm: null };
     return this.rg;
   },
 
@@ -167,6 +187,7 @@ const methods: ThisType<C> & Partial<C> = {
     hap.thunk();
     r.s.to(reducedMotion ? 1 : 1.07);
     r.on.to(1);
+    this.zoomOpen("time", x, y);
     r.locked = false;
     r.last = null;
     r.samples = [];
@@ -178,7 +199,7 @@ const methods: ThisType<C> & Partial<C> = {
     r.fq = r.cursor;
     this.ringFollow(x, y, performance.now());
     r.fq = r.cursor;
-    r.fine = r.dist > FINE * R * r.px;
+    r.fine = !!r.zm || r.dist > FINE * R * r.px;
     r.q = Math.round(r.cursor / TIME_STEP / (r.fine ? 1 : 2)) * TIME_STEP * (r.fine ? 1 : 2);
     // The dot flies from where it is (now, or mid-way home) to the finger, keeping its speed.
     if (reducedMotion) r.off.set(0);
@@ -235,6 +256,7 @@ const methods: ThisType<C> & Partial<C> = {
     else r.a.to(home, Math.max(-40000, Math.min(40000, v)));
     r.s.to(1);
     r.on.to(0);
+    r.z.to(0);
     r.seg = -1;
     this.$(".dial").classList.remove("scrubbing");
     this.$(".arcs").querySelectorAll(".hot").forEach((c) => c.classList.remove("hot"));
@@ -270,6 +292,7 @@ const methods: ThisType<C> & Partial<C> = {
     r.s.to(reducedMotion ? 1 : 1.07);
     r.on.to(1);
     r.hs.to(1);
+    this.zoomOpen("heat", r.lx, y);
     const dial = this.$(".dial");
     dial.classList.add("scrubbing", "heatgrip");
     [...this.$(".arcs").children].forEach((c, k) => c.classList.toggle("hot", k === p.seg));
@@ -321,6 +344,7 @@ const methods: ThisType<C> & Partial<C> = {
     r.mode = "idle";
     r.fx = r.fy = null;
     r.s.to(1);
+    r.z.to(0);
     const changed = keep && h.q !== h.v0;
     if (!changed) h.q = h.v0;
     this.ringHeatShow(true);
@@ -358,6 +382,94 @@ const methods: ThisType<C> & Partial<C> = {
     this.commit((w) => { const sp = w[p.day].find((s) => s.uid === p.sp.uid); if (sp) sp.temp = q; }, `${formatTime(p.from)} to ${p.to >= DAY_SECONDS ? "midnight" : formatTime(p.to)}: heat to ${fmtTd(q)}. Not sent.`);
     const r = this.rg!;
     if (r.mode === "key") this.ringShow();
+  },
+
+  /** The held dial grows out of the header into a large dial (touch and pen; not keyboard or mouse).
+   *  Time grip: placed so the finger sits on its rim where the dot is, so nothing jumps and the
+   *  finger traces the large ring. Heat grip: placed clear of the finger (above it, else beside or
+   *  below), so the number being changed is never under the thumb. */
+  zoomOpen(grip: "time" | "heat", fx: number, fy: number) {
+    const r = this.rg!;
+    if (r.type === "mouse" || typeof HTMLElement.prototype.showPopover !== "function") return;
+    let zo = this.$(".zoom");
+    if (!zo) {
+      const hrs = [0, 6, 12, 18].map((h) => { const a = (h / 24) * 2 * Math.PI; return `<text class="hr" x="${(50 + 29 * Math.sin(a)).toFixed(1)}" y="${(50 - 29 * Math.cos(a)).toFixed(1)}">${String(h).padStart(2, "0")}</text>`; }).join("");
+      const zt = document.createElement("template");
+      zt.innerHTML = `<div class="zoom" popover="manual" aria-hidden="true"><div class="zbg"></div><div class="zr"><svg viewBox="0 0 100 100"><circle class="track" r="38" cx="50" cy="50"/><g class="arcs"></g>${hrs}<circle class="nt" r="1.6"/><g class="ringnow"><circle class="nh" r="4.4"/><circle class="nd" r="3"/></g></svg><div class="zc"><i class="up"></i><div class="za"></div><b class="zt"></b><div class="zs"></div><i class="dn"></i></div></div></div>`;
+      this.sr.appendChild(zt.content);
+      zo = this.$(".zoom");
+    }
+    if (!r.zm || r.z.x < 0.02) {
+      const b = this.$(".dial").getBoundingClientRect();
+      const vw = innerWidth, vh = innerHeight, M = 12;
+      const D = Math.round(Math.min(300, Math.max(200, vw * 0.74), vh * 0.6)), h = D / 2;
+      const cl = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+      const cx = (v: number) => cl(v, h + M, vw - h - M), cy = (v: number) => cl(v, h + M, vh - h - M);
+      let x: number, y: number;
+      if (grip === "time") {
+        const ang = (mod(r.a.x, DAY_SECONDS) / DAY_SECONDS) * 2 * Math.PI, rad = (R / 100) * D;
+        x = cx(fx - rad * Math.sin(ang)); y = cy(fy + rad * Math.cos(ang));
+      } else {
+        const gap = 44;
+        const opts: [number, number, boolean][] = [
+          [cx(fx), fy - gap - h, fy - gap - D >= M],
+          [fx + gap + h, cy(fy), fx + gap + D <= vw - M],
+          [cx(fx), fy + gap + h, fy + gap + D <= vh - M],
+          [fx - gap - h, cy(fy), fx - gap - D >= M],
+        ];
+        const o = opts.find((p) => p[2]) ?? opts[0];
+        x = cx(o[0]); y = cy(o[1]);
+      }
+      r.zm = { c0x: b.left + b.width / 2, c0y: b.top + b.height / 2, x, y, s0: b.width / D, D };
+      const zr = this.$(".zr");
+      zr.style.width = zr.style.height = `${D}px`;
+    }
+    zo.classList.toggle("heatgrip", grip === "heat");
+    if (!zo.matches(":popover-open")) zo.showPopover();
+    r.cx = r.zm.x; r.cy = r.zm.y; r.px = r.zm.D / 100;
+    r.s.to(1);
+    r.z.to(1);
+  },
+
+  /** Every frame while the large dial is out: its morph, and a mirror of the small dial and readout. */
+  zoomFrame() {
+    const r = this.rg!, m = r.zm;
+    if (!m) return;
+    const zo = this.$(".zoom"), dial = this.$(".dial");
+    const z = r.z.x, zc = Math.max(0, Math.min(1, z));
+    if (r.z.target === 0 && r.z.resting) {
+      r.zm = null;
+      if (zo.matches(":popover-open")) zo.hidePopover();
+      dial.style.opacity = "";
+      return;
+    }
+    const k = reducedMotion ? 1 : z;
+    const x = m.c0x + (m.x - m.c0x) * k, y = m.c0y + (m.y - m.c0y) * k, sc = reducedMotion ? 1 : m.s0 + (1 - m.s0) * z;
+    const zr = this.$(".zr");
+    zr.style.transform = `translate3d(${(x - m.D / 2).toFixed(1)}px,${(y - m.D / 2).toFixed(1)}px,0) scale(${sc.toFixed(4)})`;
+    zr.style.opacity = reducedMotion ? zc.toFixed(3) : "1";
+    this.$(".zbg").style.opacity = zc.toFixed(3);
+    dial.style.opacity = reducedMotion ? (1 - zc).toFixed(3) : "0";
+    this.$(".zc").style.opacity = Math.max(0, Math.min(1, (z - 0.35) / 0.65)).toFixed(3);
+    // mirror the small dial (attributes only where they changed)
+    const cp = (a: Element, b: Element, n: string) => { const v = a.getAttribute(n); if (v !== b.getAttribute(n)) v === null ? b.removeAttribute(n) : b.setAttribute(n, v); };
+    const big = zr.querySelector("svg")!;
+    cp(this.$(".dial .ringnow"), big.querySelector(".ringnow")!, "transform");
+    const nt = this.$(".dial .nt"), bnt = big.querySelector<SVGElement>(".nt")!;
+    if (nt) { cp(nt, bnt, "cx"); cp(nt, bnt, "cy"); cp(nt, bnt, "style"); }
+    const sa = this.$(".dial .arcs"), ba = big.querySelector(".arcs")!;
+    while (ba.childElementCount < sa.childElementCount) ba.appendChild(sa.children[ba.childElementCount].cloneNode());
+    [...sa.children].forEach((c, i) => { const d = ba.children[i]; for (const n of ["class", "style", "r", "cx", "cy", "stroke-linecap"]) cp(c, d, n); });
+    const scr = dial.classList.contains("scrubbing");
+    if (zo.classList.contains("scrubbing") !== scr) zo.classList.toggle("scrubbing", scr);
+    // the readout, large, in the middle of the dial
+    const tx = (a: string, b: string) => { const v = this.$(a).textContent; const e = this.$(b); if (e.textContent !== v) e.textContent = v; };
+    tx(".scrub .sat", ".za"); tx(".scrub .stemp", ".zt"); tx(".scrub .span", ".zs");
+    const zt = this.$(".zt");
+    const col = this.$(".scrub .stemp").style.color;
+    if (zt.style.color !== col) zt.style.color = col;
+    const lean = r.h && zo.classList.contains("heatgrip") ? `translate3d(0,${(r.lv * 2.2).toFixed(2)}px,0)` : "";
+    if (zt.style.transform !== lean) zt.style.transform = lean;
   },
 
   ringClick() {
@@ -492,7 +604,8 @@ const methods: ThisType<C> & Partial<C> = {
     r.ft = t;
     r.fq += (r.cursor - r.fq) / (1 + 1 / (2 * Math.PI * CUT * dt));
     const ring = R * r.px;
-    if (r.dist > FINE * ring) r.fine = true;
+    if (r.zm) r.fine = true; // the large dial: 15-minute steps right on its rim (~7 px each)
+    else if (r.dist > FINE * ring) r.fine = true;
     else if (r.dist < COARSE * ring) r.fine = false;
     // Snap with hysteresis: a step changes only 0.2 of a step past the half-way point, so a
     // resting or trembling finger never flickers between two values.
@@ -542,7 +655,8 @@ const methods: ThisType<C> & Partial<C> = {
       const res = ((r.h.y0 - r.h.y) / G) * TEMP_STEP + r.h.v0 - r.h.q; // °C past the shown step
       lean = -7 * Math.tanh((res / TEMP_STEP) * 0.9);
     }
-    (hv.firstElementChild!.nextElementSibling as HTMLElement).style.transform = `translate3d(0,${(lean - r.hp.x).toFixed(2)}px,0)`;
+    r.lv = lean - r.hp.x;
+    (hv.firstElementChild!.nextElementSibling as HTMLElement).style.transform = `translate3d(0,${r.lv.toFixed(2)}px,0)`;
     // the header's own lines step back and the readout takes their place, in the same spots
     const rest = (1 - Math.min(1, on * 1.6)).toFixed(3);
     for (const el of [this.$(".mode"), this.$(".tgt")]) el.style.opacity = rest;
@@ -550,6 +664,7 @@ const methods: ThisType<C> & Partial<C> = {
     sc.style.opacity = Math.max(0, on * 1.4 - 0.4).toFixed(3);
     sc.style.transform = `translate3d(0,${((1 - on) * 6).toFixed(2)}px,0)`;
     sc.style.visibility = on < 0.002 ? "hidden" : "visible";
+    this.zoomFrame();
   },
 };
 

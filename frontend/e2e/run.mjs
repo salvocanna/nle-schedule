@@ -343,6 +343,8 @@ async function dialBox(page) {
   const b = await card(page).locator(".dial").boundingBox();
   return { cx: b.x + b.width / 2, cy: b.y + b.height / 2, r: b.width * 0.38 };
 }
+// the large dial the held ring grows into (its centre and ring radius in page px)
+const bigBox = (page) => page.evaluate(() => { const r = document.querySelector("nle-schedule-card").rg; return { cx: r.cx, cy: r.cy, r: 38 * r.px, open: !!r.zm }; });
 const at = (d, hours, rr = 1) => { const a = (hours / 24) * 2 * Math.PI; return [d.cx + d.r * rr * Math.sin(a), d.cy - d.r * rr * Math.cos(a)]; };
 const rg = (page) => page.evaluate(() => { const r = document.querySelector("nle-schedule-card").rg; return { mode: r.mode, a: r.a.x, on: r.on.x, q: r.q }; });
 
@@ -385,14 +387,16 @@ await check("360px ring hold + slide: scrubs today, header shows that time, rele
   assert.equal((await rg(page)).mode, "pending");
   await page.waitForTimeout(250);
   assert.equal((await rg(page)).mode, "scrub");
-  // slide clockwise to 17:45, outside the ring (15-minute steps out there; the ring uncovered)
-  for (let h = 10.67; h <= 17.75; h += 0.25) { const [x, y] = at(d, h, 1.9); await t.move(x, y); await page.waitForTimeout(16); }
-  const [x1, y1] = at(d, 17.75, 1.9);
+  // the ring has grown into a large dial with the finger on its rim; trace it clockwise to 17:45
+  const D = await bigBox(page);
+  assert.ok(D.open && D.r > 70, `large dial: ${JSON.stringify(D)}`);
+  for (let h = 10.67; h <= 17.75; h += 0.25) { const [x, y] = at(D, h); await t.move(x, y); await page.waitForTimeout(16); }
+  const [x1, y1] = at(D, 17.75);
   await t.move(x1, y1);
   await page.waitForTimeout(250);
   assert.match(await c.locator(".scrub .sat").innerText(), /at 17:45/);
   assert.match(await c.locator(".scrub .span").innerText(), /17:45–22:00/);
-  assert.equal(await c.locator(".arcs circle.hot").count(), 1);
+  assert.equal(await c.locator(".dial .arcs circle.hot").count(), 1);
   await page.screenshot({ path: join(shots, "ring-scrub-360.png") });
   await t.up();
   await page.waitForTimeout(900);
@@ -417,7 +421,8 @@ await check("360px ring under 4x CPU throttle: a trembling hold still arms and s
   for (let i = 0; i < 20; i++) { await t.move(x + (i % 3) - 1, y + ((i * 7) % 5) - 2); await page.waitForTimeout(16); }
   await page.waitForTimeout(150);
   assert.equal((await rg(page)).mode, "scrub");
-  for (let h = 0; h <= 3; h += 0.25) { await t.move(...at(d, h, 1.5)); await page.waitForTimeout(16); }
+  const D = await bigBox(page);
+  for (let h = 0; h <= 3; h += 0.25) { await t.move(...at(D, h)); await page.waitForTimeout(16); }
   assert.equal((await rg(page)).mode, "scrub");
   await t.up();
   await ctx.close();
@@ -640,6 +645,76 @@ await check("768px heat by keyboard: ↑ on the dial warms now; after →, ↓ c
   await page.waitForTimeout(100);
   assert.equal((await heat(page)).t945, 20.5);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// ---------- the held dial grows ----------
+const zoomState = (page) => page.evaluate(() => { const k = document.querySelector("nle-schedule-card"); const z = k.shadowRoot.querySelector(".zoom"); const b = k.shadowRoot.querySelector(".zr")?.getBoundingClientRect(); return { open: !!z?.matches(":popover-open"), b: b && { x: b.x, y: b.y, w: b.width, h: b.height }, vw: innerWidth, vh: innerHeight, dial: k.shadowRoot.querySelector(".dial").style.opacity }; });
+
+await check("360px ring hold: the dial grows large with the finger on its rim, shrinks back on release", async () => {
+  const { page, ctx, errors } = await open(360);
+  await ringLoaded(page);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  const [x0, y0] = at(d, 10.67);
+  await t.down(x0, y0);
+  await page.waitForTimeout(150);
+  assert.equal((await zoomState(page)).open, false, "grew before the hold");
+  await page.waitForTimeout(800);
+  const z = await zoomState(page);
+  assert.ok(z.open, "not grown");
+  assert.ok(z.b.w >= 200 && z.b.w <= 300, `size ${z.b.w}`);
+  assert.ok(z.b.x >= 0 && z.b.y >= 0 && z.b.x + z.b.w <= z.vw && z.b.y + z.b.h <= z.vh, `off screen ${JSON.stringify(z)}`);
+  const D = await bigBox(page);
+  // on its rim where the dot is, unless the screen edge pushed it (the ring here is near the top)
+  const off = Math.abs(Math.hypot(x0 - D.cx, y0 - D.cy) - D.r);
+  assert.ok(off < D.r * 0.35, `finger ${off.toFixed(1)} px off the large rim`);
+  await page.screenshot({ path: join(shots, "ring-zoom-scrub-360.png") });
+  await t.up();
+  await page.waitForTimeout(900);
+  const z2 = await zoomState(page);
+  assert.equal(z2.open, false, "still grown");
+  assert.equal(z2.dial, "");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("360px hub hold: the large dial sits clear of the thumb and shows the value big", async () => {
+  const { page, ctx, errors } = await open(360);
+  const c = card(page);
+  await ringLoaded(page);
+  await page.waitForFunction(() => document.querySelector("nle-schedule-card").edit);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(d.cx, d.cy);
+  await page.waitForTimeout(900);
+  const z = await zoomState(page);
+  assert.ok(z.open, "not grown");
+  const inside = d.cx > z.b.x - 20 && d.cx < z.b.x + z.b.w + 20 && d.cy > z.b.y - 20 && d.cy < z.b.y + z.b.h + 20;
+  assert.ok(!inside, `the large dial is under the thumb ${JSON.stringify(z.b)}`);
+  assert.equal(await c.locator(".zt").innerText(), "19.5°");
+  let y = d.cy;
+  for (let i = 0; i < 40; i++) { y -= 1; await t.move(d.cx, y); await page.waitForTimeout(16); }
+  await page.waitForTimeout(100);
+  assert.equal(await c.locator(".zt").innerText(), "20.5°");
+  await page.screenshot({ path: join(shots, "ring-zoom-heat-360.png") });
+  await t.up();
+  await page.waitForTimeout(900);
+  assert.equal((await zoomState(page)).open, false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("768px mouse drag: the dial does not grow", async () => {
+  const { page, ctx } = await open(768);
+  await ringLoaded(page);
+  const d = await dialBox(page);
+  await page.mouse.move(...at(d, 3));
+  await page.mouse.down();
+  await page.mouse.move(...at(d, 6), { steps: 5 });
+  await page.waitForTimeout(300);
+  assert.equal((await zoomState(page)).open, false);
+  await page.mouse.up();
   await ctx.close();
 });
 
