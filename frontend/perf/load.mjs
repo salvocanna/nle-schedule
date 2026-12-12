@@ -72,16 +72,16 @@ const hass: any = {
   user: { is_admin: true },
   config: { time_zone: "Europe/London" },
   states: {
-    "sensor.living_room_schedule": { entity_id: "sensor.living_room_schedule", state: "aaaaaaaaaaaa",
+    "sensor.thermostat_schedule": { entity_id: "sensor.thermostat_schedule", state: "aaaaaaaaaaaa",
       attributes: { ...fixture(), week_start: "monday", config_entry_id: "entry1", sha256: "a".repeat(64) } },
-    "climate.living_room": { entity_id: "climate.living_room", state: "heat", attributes: { current_temperature: 20.4 } },
+    "climate.thermostat": { entity_id: "climate.thermostat", state: "heat", attributes: { current_temperature: 20.4 } },
   },
   callWS: () => new Promise(() => {}),
 };
 await import(${JSON.stringify(PREFIX + ENTRY)} as any);
 const card: any = document.createElement("nle-schedule-card");
 Object.assign(card, { layout: "grid", preview: false, editMode: false, isPanel: false });
-card.setConfig({ type: "custom:nle-schedule-card", entity: "sensor.living_room_schedule", climate_entity: "climate.living_room" });
+card.setConfig({ type: "custom:nle-schedule-card", entity: "sensor.thermostat_schedule", climate_entity: "climate.thermostat" });
 card.hass = hass;
 document.querySelector("#host")!.appendChild(card);
 `);

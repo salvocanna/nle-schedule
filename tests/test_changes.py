@@ -45,7 +45,7 @@ async def entry(hass: HomeAssistant, aioclient_mock, freezer):
     await hass.config.async_set_time_zone("Europe/London")
     freezer.move_to("2026-12-07 10:40:00+00:00")
     mock_api(aioclient_mock, text=TEXT)
-    entry = MockConfigEntry(domain=DOMAIN, data={"api_key": FAKE_KEY, "device_id": DEVICE_ID}, unique_id=DEVICE_ID, title="Living Room")
+    entry = MockConfigEntry(domain=DOMAIN, data={"api_key": FAKE_KEY, "device_id": DEVICE_ID}, unique_id=DEVICE_ID, title="Thermostat")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -107,7 +107,7 @@ async def test_schedule_and_changes_are_exclusive(hass, entry):
 
 
 async def test_schedule_sensor_exposes_entry_and_hash(hass, entry):
-    state = hass.states.get("sensor.living_room_schedule_schedule")
+    state = hass.states.get("sensor.thermostat_schedule_schedule")
     assert state.attributes["config_entry_id"] == entry.entry_id
     assert state.attributes["sha256"] == sha256_json(RAW)
 

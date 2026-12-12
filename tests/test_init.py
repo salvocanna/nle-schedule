@@ -30,7 +30,7 @@ async def entry(hass: HomeAssistant, aioclient_mock, freezer):
         domain=DOMAIN,
         data={"api_key": FAKE_KEY, "device_id": DEVICE_ID},
         unique_id=DEVICE_ID,
-        title="Living Room",
+        title="Thermostat",
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -45,15 +45,15 @@ def _state(hass, entity_id):
 
 
 async def test_entities(hass, entry):
-    sched = _state(hass, "sensor.living_room_schedule_schedule")
+    sched = _state(hass, "sensor.thermostat_schedule_schedule")
     assert sched.attributes["days"] == SCHEDULE["days"]
     assert sched.attributes["schedule_mode"] == "HEAT"
-    target = _state(hass, "sensor.living_room_schedule_scheduled_target")
+    target = _state(hass, "sensor.thermostat_schedule_scheduled_target")
     assert float(target.state) == 21.0
-    nxt = _state(hass, "sensor.living_room_schedule_next_schedule_change")
+    nxt = _state(hass, "sensor.thermostat_schedule_next_schedule_change")
     assert dt_util.parse_datetime(nxt.state) == datetime.fromisoformat("2026-12-07 22:00:00+00:00")
     assert nxt.attributes["temp"] == 17
-    cal = _state(hass, "calendar.living_room_schedule_schedule")
+    cal = _state(hass, "calendar.thermostat_schedule_schedule")
     assert cal.attributes["message"] == "21 °C"
 
 
@@ -61,7 +61,7 @@ async def test_week_start_option_moves_days(hass, entry):
     hass.config_entries.async_update_entry(entry, options={"week_start": "sunday"})
     await hass.async_block_till_done()
     # "0" is now Sunday, so Monday reads day "1": 06:30 20.0 is current.
-    assert float(_state(hass, "sensor.living_room_schedule_scheduled_target").state) == 20.0
+    assert float(_state(hass, "sensor.thermostat_schedule_scheduled_target").state) == 20.0
 
 
 async def test_calendar_events_cover_week(hass, entry, hass_client):
@@ -69,7 +69,7 @@ async def test_calendar_events_cover_week(hass, entry, hass_client):
     start = "2026-12-07T00:00:00+00:00"
     end = "2026-12-14T00:00:00+00:00"
     resp = await client.get(
-        "/api/calendars/calendar.living_room_schedule_schedule",
+        "/api/calendars/calendar.thermostat_schedule_schedule",
         params={"start": start, "end": end},
     )
     assert resp.status == 200, await resp.text()
@@ -139,7 +139,7 @@ async def test_transient_401_keeps_polling_and_reauths_only_when_persistent(hass
 
     from custom_components.nle_schedule.const import SCAN_INTERVAL
 
-    sensor = "sensor.living_room_schedule_schedule"
+    sensor = "sensor.thermostat_schedule_schedule"
     reauths = lambda: [f for f in hass.config_entries.flow.async_progress() if f["context"]["source"] == "reauth"]
 
     async def poll(status):

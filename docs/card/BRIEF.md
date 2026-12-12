@@ -25,7 +25,7 @@ A Lovelace card, shipped inside the `nle_schedule` integration, that:
 - `sensor.<x>_schedule`: attributes `days`, `ver`, `name`, `schedule_mode`, `week_start`. The state is a 12-character hash that changes whenever the schedule changes.
 - `sensor.<x>_scheduled_target` and `sensor.<x>_next_schedule_change`.
 - `calendar.<x>_schedule`.
-- `climate.living_room_nest`, from the other integration: the live target and room temperature, used for override context.
+- `climate.thermostat`, from the other integration: the live target and room temperature, used for override context.
 - Services `nle_schedule.get_schedule` and `nle_schedule.preview_set_schedule`, both returning a response.
 
 ## What the real schedule looks like

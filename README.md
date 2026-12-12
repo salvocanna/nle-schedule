@@ -16,8 +16,8 @@ It sits alongside the climate integration (for example [patricktr/NoLongerEvil-H
 - **Card** `custom:nle-schedule-card`: bundled and loaded automatically, with no resource to add. Shows the now/next line, an override badge, and the next 7 days starting today. Admins get an editor (list, plus a draggable timeline) with undo, copy day and review. **Review only previews: nothing is written to the thermostat in this version.**
   ```yaml
   type: custom:nle-schedule-card
-  entity: sensor.living_room_thermostat_schedule_schedule
-  climate_entity: climate.living_room_nest   # optional: enables the override badge
+  entity: sensor.thermostat_schedule_schedule
+  climate_entity: climate.thermostat   # optional: enables the override badge
   ```
 
 Polls `GET /thermostat/{id}/schedule` every 5 minutes, about 0.2 requests/min of NLE's 20/min per key.

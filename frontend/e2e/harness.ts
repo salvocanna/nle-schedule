@@ -13,11 +13,11 @@ const hass: any = {
   user: { is_admin: params.get("admin") !== "0" },
   config: { time_zone: "Europe/London" },
   states: {
-    "sensor.living_room_schedule": {
-      entity_id: "sensor.living_room_schedule", state: "aaaaaaaaaaaa",
+    "sensor.thermostat_schedule": {
+      entity_id: "sensor.thermostat_schedule", state: "aaaaaaaaaaaa",
       attributes: { ...original, week_start: "monday", config_entry_id: "entry1", sha256: SHA },
     },
-    "climate.living_room": { entity_id: "climate.living_room", state: "heat", attributes: { current_temperature: 20.4, temperature: params.get("override") ? 23 : undefined } },
+    "climate.thermostat": { entity_id: "climate.thermostat", state: "heat", attributes: { current_temperature: 20.4, temperature: params.get("override") ? 23 : undefined } },
   },
   async callWS(msg: any) {
     calls.push(msg);
@@ -39,7 +39,7 @@ await import(/* @vite-ignore */ "/custom_components/nle_schedule/frontend/nle-sc
 const card: any = document.createElement("nle-schedule-card");
 // Properties HA's sections view sets on every card, so a name clash fails here.
 Object.assign(card, { layout: "grid", preview: false, editMode: false, isPanel: false });
-card.setConfig({ type: "custom:nle-schedule-card", entity: "sensor.living_room_schedule", climate_entity: "climate.living_room" });
+card.setConfig({ type: "custom:nle-schedule-card", entity: "sensor.thermostat_schedule", climate_entity: "climate.thermostat" });
 card.hass = hass;
 document.querySelector("#host")!.appendChild(card);
 // The checks probe the card's controller (state and animated values), not the element.

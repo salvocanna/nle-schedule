@@ -10,7 +10,7 @@ FAKE_KEY = "nle_TESTONLY_not_a_real_key_0123456789"
 # Documented shape (dict-of-dicts, mixed int/float, continuation filler).
 # Read with "0" = Monday: Mon 07:00 21.0, Mon 22:00 17, Tue 06:30 20.0.
 SCHEDULE_TEXT = (
-    '{"device": {"id": "%s", "serial": "%s", "name": "Living Room"},'
+    '{"device": {"id": "%s", "serial": "%s", "name": "Thermostat"},'
     ' "schedule": {"ver": 2, "days": {'
     '"0": {"0": {"temp": 19.65625, "time": 0, "type": "HEAT", "entry_type": "continuation"},'
     ' "1": {"temp": 21.0, "time": 25200, "type": "HEAT", "entry_type": "setpoint"},'
@@ -21,7 +21,7 @@ SCHEDULE_TEXT = (
     ' "name": "Current Schedule", "schedule_mode": "HEAT"}}'
 ) % (DEVICE_ID, SERIAL)
 SCHEDULE = json.loads(SCHEDULE_TEXT)["schedule"]
-DEVICES = {"devices": [{"id": DEVICE_ID, "serial": SERIAL, "name": "Living Room"}]}
+DEVICES = {"devices": [{"id": DEVICE_ID, "serial": SERIAL, "name": "Thermostat"}]}
 
 
 def mock_api(aioclient_mock, schedule_status=200, text=SCHEDULE_TEXT):

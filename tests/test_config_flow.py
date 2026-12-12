@@ -14,7 +14,7 @@ async def test_single_device_creates_entry(hass, aioclient_mock):
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"api_key": FAKE_KEY})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Living Room"
+    assert result["title"] == "Thermostat"
     assert result["data"] == {"api_key": FAKE_KEY, "device_id": DEVICE_ID}
     assert result["result"].unique_id == DEVICE_ID  # nothing from the key
 
