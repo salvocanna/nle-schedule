@@ -513,7 +513,7 @@ await check("reduced motion: the ring doesn't scale, the dot returns without a s
   await page.waitForTimeout(400);
   for (let h = 10.67; h <= 14; h += 0.25) { await t.move(...at(d, h, 1.5)); await page.waitForTimeout(16); }
   const sc = await card(page).locator(".dial svg").evaluate((e) => e.style.transform);
-  assert.match(sc, /scale\(1(\.0+)?\)/);
+  assert.match(sc, /^(none|scale\(1(\.0+)?\))?$/); // motion writes an identity transform as "none"
   await t.up();
   await page.waitForTimeout(50);
   assert.ok(Math.abs((await rg(page)).a - 640 * 60) < 2);
@@ -521,6 +521,8 @@ await check("reduced motion: the ring doesn't scale, the dot returns without a s
 });
 
 // ---------- the ring's hub: the heat grip ----------
+// The card sits at the top of the test page; leave room above it for a slide up of several steps.
+const roomAbove = (page) => page.evaluate(() => { document.body.style.paddingTop = "260px"; scrollTo(0, 0); });
 const heat = (page) => page.evaluate(() => { const k = window.__ctl; const r = k.rg; return { mode: r.mode, q: r.h?.q ?? null, v0: r.h?.v0 ?? null, dirty: k.dirty(), t945: k.work[1].find((s) => s.time === 9.75 * 3600)?.temp }; });
 
 await check("360px hub hold + slow slide up: steady 0.5 °C steps, release = one pending change, preview sends nothing", async () => {
@@ -528,6 +530,7 @@ await check("360px hub hold + slow slide up: steady 0.5 °C steps, release = one
   const c = card(page);
   await ringLoaded(page);
   await page.waitForFunction(() => window.__ctl.em);
+  await roomAbove(page);
   const d = await dialBox(page);
   const t = await touch(page);
   await t.down(d.cx, d.cy);
@@ -536,11 +539,14 @@ await check("360px hub hold + slow slide up: steady 0.5 °C steps, release = one
   assert.equal(s.mode, "heat");
   assert.equal(s.v0, 19.5); // Tuesday 10:40: the 09:45 setpoint (19.65 shown as 19.5)
   assert.equal(await c.locator(".hubv b").innerText(), "19.5°");
-  // a slow slide, 1 px per frame: the value changes in single 0.5 steps, never skipping
-  const seen = [19.5];
+  // a slow slide, 1 px per frame: the value changes in single 0.5 steps, never skipping, one
+  // step per 32 px of travel (the first after 0.7 of a step: a value changes well past half-way)
+  const seen = [19.5], at = [];
   let y = d.cy;
-  for (let i = 0; i < 60; i++) { y -= 1; await t.move(d.cx, y); await page.waitForTimeout(16); const q = (await heat(page)).q; if (q !== seen.at(-1)) seen.push(q); }
+  for (let i = 0; i < 130; i++) { y -= 1; await t.move(d.cx, y); await page.waitForTimeout(16); const q = (await heat(page)).q; if (q !== seen.at(-1)) { seen.push(q); at.push(d.cy - y); } }
   assert.deepEqual(seen, [19.5, 20, 20.5, 21, 21.5], `steps: ${seen}`);
+  assert.ok(Math.abs(at[0] - 22.4) <= 3, `first step after ${at[0]} px`);
+  for (let i = 1; i < at.length; i++) assert.ok(Math.abs(at[i] - at[i - 1] - 32) <= 3, `steps at ${at} px: not 32 px apart`);
   await page.screenshot({ path: join(shots, "ring-heat-360.png") });
   assert.match(await c.locator(".scrub .sat").innerText(), /^now 09:45–17:45/);
   await t.up();
@@ -550,7 +556,8 @@ await check("360px hub hold + slow slide up: steady 0.5 °C steps, release = one
   assert.equal(s.t945, 21.5);
   assert.ok(s.dirty);
   assert.match(await c.locator(".count").innerText(), /1\s*change/);
-  assert.match(await c.locator(".scrub .sat").innerText(), /Changed · not sent yet/);
+  assert.match(await c.locator(".notice").innerText(), /Heat to 21\.5° now, until 17:45[^]*Not sent yet/);
+  assert.equal(await page.evaluate(() => window.__calls.length), 0, "releasing sent something");
   await c.locator(".prevw").click();
   await page.waitForFunction(() => window.__calls.length === 1);
   const call = await page.evaluate(() => window.__calls[0]);
@@ -608,7 +615,7 @@ await check("360px hub: grabbing again while the last change is on show continue
   const t = await touch(page);
   await t.down(d.cx, d.cy);
   await page.waitForTimeout(400);
-  for (let i = 1; i <= 20; i++) { await t.move(d.cx, d.cy + i * 2); await page.waitForTimeout(16); }
+  for (let i = 1; i <= 20; i++) { await t.move(d.cx, d.cy + i * 3); await page.waitForTimeout(16); }
   await t.up();
   await page.waitForTimeout(300);
   assert.equal((await heat(page)).t945, 18.5);
@@ -684,6 +691,7 @@ await check("360px hub hold: the large dial sits clear of the thumb and shows th
   const c = card(page);
   await ringLoaded(page);
   await page.waitForFunction(() => window.__ctl.em);
+  await roomAbove(page);
   const d = await dialBox(page);
   const t = await touch(page);
   await t.down(d.cx, d.cy);
@@ -694,13 +702,77 @@ await check("360px hub hold: the large dial sits clear of the thumb and shows th
   assert.ok(!inside, `the large dial is under the thumb ${JSON.stringify(z.b)}`);
   assert.equal(await c.locator(".zt").innerText(), "19.5°");
   let y = d.cy;
-  for (let i = 0; i < 40; i++) { y -= 1; await t.move(d.cx, y); await page.waitForTimeout(16); }
+  for (let i = 0; i < 60; i++) { y -= 1; await t.move(d.cx, y); await page.waitForTimeout(16); }
   await page.waitForTimeout(100);
   assert.equal(await c.locator(".zt").innerText(), "20.5°");
   await page.screenshot({ path: join(shots, "ring-zoom-heat-360.png") });
   await t.up();
   await page.waitForTimeout(900);
   assert.equal((await zoomState(page)).open, false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("360px hub release: the large dial goes back into the header, the header returns, then the change is announced", async () => {
+  const { page, ctx, errors } = await open(360);
+  const c = card(page);
+  await ringLoaded(page);
+  await page.waitForFunction(() => window.__ctl.em);
+  await roomAbove(page);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(d.cx, d.cy);
+  await page.waitForTimeout(700);
+  for (let i = 1; i <= 30; i++) { await t.move(d.cx, d.cy - i * 2); await page.waitForTimeout(16); }
+  const held = await zoomState(page);
+  assert.ok(held.open && held.dial === "0", "large dial not out, or the header dial still shows");
+  assert.equal(await c.locator(".notice").count(), 0, "announced before release");
+  // follow the large dial's centre for a few frames after the finger lifts
+  await page.evaluate(() => { window.__trail = []; const k = window.__ctl; const f = () => { const z = k.sr.querySelector(".zr"); if (!z) return; const b = z.getBoundingClientRect(); window.__trail.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width }); requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await t.up();
+  await page.waitForTimeout(900);
+  const trail = await page.evaluate(() => window.__trail);
+  const dist = trail.map((p) => Math.hypot(p.x - d.cx, p.y - d.cy));
+  assert.ok(trail.length >= 4, `only ${trail.length} frames of the way back`);
+  assert.ok(dist.at(-1) < dist[0] * 0.25 && trail.at(-1).w < trail[0].w * 0.6, `did not go back into the header: ${JSON.stringify(trail.at(-1))}`);
+  for (let i = 1; i < dist.length; i++) assert.ok(dist[i] <= dist[i - 1] + 6, "the way back jumps away");
+  const z = await zoomState(page);
+  assert.equal(z.open, false, "still over the page");
+  assert.equal(z.dial, "", "the header dial did not come back");
+  assert.equal(await c.locator(".scrub").evaluate((e) => getComputedStyle(e).visibility), "hidden", "the readout still covers the header");
+  assert.equal(await c.locator(".mode").evaluate((e) => getComputedStyle(e).opacity), "1");
+  const n = c.locator(".notice");
+  assert.match(await n.innerText(), /Heat to 20\.5° now, until 17:45[^]*Not sent yet/);
+  assert.equal(await page.evaluate(() => window.__calls.length), 0, "releasing sent something");
+  // the notice's Preview previews (sends nothing); Undo takes the change back and the notice goes
+  await n.getByRole("button", { name: "Preview" }).click();
+  await page.waitForFunction(() => window.__calls.length === 1);
+  assert.equal(await page.evaluate(() => window.__calls[0].service), "preview_set_schedule");
+  await c.locator(".sheet .done").click();
+  await page.waitForTimeout(400);
+  await n.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(700);
+  assert.equal(await c.locator(".notice").count(), 0, "the notice stayed after Undo");
+  assert.ok(!(await heat(page)).dirty);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check("360px hub release under reduced motion: no growth or sweep back, the notice still shows", async () => {
+  const { page, ctx, errors } = await open(360, { reducedMotion: "reduce" });
+  const c = card(page);
+  await ringLoaded(page);
+  await page.waitForFunction(() => window.__ctl.em);
+  await roomAbove(page);
+  const d = await dialBox(page);
+  const t = await touch(page);
+  await t.down(d.cx, d.cy);
+  await page.waitForTimeout(500);
+  for (let i = 1; i <= 30; i++) { await t.move(d.cx, d.cy - i * 2); await page.waitForTimeout(16); }
+  await t.up();
+  await page.waitForTimeout(600);
+  assert.equal((await zoomState(page)).open, false);
+  assert.match(await c.locator(".notice").innerText(), /Heat to 20\.5°/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
