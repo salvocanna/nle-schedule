@@ -58,8 +58,8 @@ async function open(width, opts = {}, query = "") {
   await page.waitForTimeout(100);
   return { page, ctx, errors };
 }
-const dayOpen = (page) => page.waitForFunction(() => { const k = document.querySelector("nle-schedule-card"); return k.edit && k.morph.x > 0.98 && k.shadowRoot.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
-const ringLoaded = (page) => page.waitForFunction(() => !!document.querySelector("nle-schedule-card").rg);
+const dayOpen = (page) => page.waitForFunction(() => { const k = window.__ctl; return k.em && k.morph.x > 0.98 && k.sr.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
+const ringLoaded = (page) => page.waitForFunction(() => !!window.__ctl.rm);
 // The list editor now opens from a day's inspector ("List"); the ring's tap opens today.
 async function openList(page) {
   await ringLoaded(page);
@@ -95,7 +95,7 @@ for (const w of [280, 360, 768, 1280]) {
     const c = card(page);
     await c.locator(".row").nth(1).click(); // Tuesday
     const handles = c.locator(".handles .h[tabindex='0']");
-    await page.waitForFunction(() => { const k = document.querySelector("nle-schedule-card"); return k.edit && k.morph.x > 0.98 && k.shadowRoot.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
+    await page.waitForFunction(() => { const k = window.__ctl; return k.em && k.morph.x > 0.98 && k.sr.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
     await page.waitForTimeout(600); // let the bar grow into the chart
     assert.match(await c.locator(".titles").innerText(), /Tuesday/);
     // 2nd setpoint: +0.5 °C and +15 min with the keyboard (focus selects it)
@@ -272,7 +272,7 @@ await check("stale schedule: inline preview says nothing applied, start over rel
   const { page, ctx } = await open(768, {}, "?stale=1");
   const c = card(page);
   await c.locator(".row").nth(1).click();
-  await page.waitForFunction(() => { const k = document.querySelector("nle-schedule-card"); return k.edit && k.morph.x > 0.98 && k.shadowRoot.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
+  await page.waitForFunction(() => { const k = window.__ctl; return k.em && k.morph.x > 0.98 && k.sr.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
   await c.locator(".handles .h[tabindex='0']").first().focus();
   await page.keyboard.press("ArrowUp");
   await c.locator(".bar .prevw").click();
@@ -316,7 +316,7 @@ await check("Escape closes the editor and returns focus to the opener", async ()
   await page.locator("nle-schedule-editor dialog[data-name=main]").waitFor({ state: "visible" });
   await page.keyboard.press("Escape");
   await page.locator("nle-schedule-editor dialog[data-name=main]").waitFor({ state: "hidden" });
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").shadowRoot.activeElement?.getAttribute("aria-label")), "Edit as a list");
+  assert.equal(await page.evaluate(() => window.__ctl.sr.activeElement?.getAttribute("aria-label")), "Edit as a list");
   await ctx.close();
 });
 
@@ -324,7 +324,7 @@ await check("list editor is locked while inline changes are pending", async () =
   const { page, ctx } = await open(768);
   const c = card(page);
   await c.locator(".row").nth(1).click();
-  await page.waitForFunction(() => { const k = document.querySelector("nle-schedule-card"); return k.edit && k.morph.x > 0.98 && k.shadowRoot.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
+  await page.waitForFunction(() => { const k = window.__ctl; return k.em && k.morph.x > 0.98 && k.sr.querySelectorAll(".handles .h[tabindex='0']").length >= 5; });
   await c.locator(".handles .h[tabindex='0']").first().focus();
   await page.keyboard.press("ArrowUp");
   assert.equal(await c.locator(".insp .list").isDisabled(), true);
@@ -344,9 +344,9 @@ async function dialBox(page) {
   return { cx: b.x + b.width / 2, cy: b.y + b.height / 2, r: b.width * 0.38 };
 }
 // the large dial the held ring grows into (its centre and ring radius in page px)
-const bigBox = (page) => page.evaluate(() => { const r = document.querySelector("nle-schedule-card").rg; return { cx: r.cx, cy: r.cy, r: 38 * r.px, open: !!r.zm }; });
+const bigBox = (page) => page.evaluate(() => { const r = window.__ctl.rg; return { cx: r.cx, cy: r.cy, r: 38 * r.px, open: !!r.zm }; });
 const at = (d, hours, rr = 1) => { const a = (hours / 24) * 2 * Math.PI; return [d.cx + d.r * rr * Math.sin(a), d.cy - d.r * rr * Math.cos(a)]; };
-const rg = (page) => page.evaluate(() => { const r = document.querySelector("nle-schedule-card").rg; return { mode: r.mode, a: r.a.x, on: r.on.x, q: r.q }; });
+const rg = (page) => page.evaluate(() => { const r = window.__ctl.rg; return { mode: r.mode, a: r.a.x, on: r.on.x, q: r.q }; });
 
 await check("360px ring tap: week → today's chart → the point in effect now → deselect; from another day it glides to today", async () => {
   const { page, ctx, errors } = await open(360);
@@ -354,7 +354,7 @@ await check("360px ring tap: week → today's chart → the point in effect now 
   await ringLoaded(page);
   await c.locator(".dial").tap();
   await dayOpen(page);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").active), 1);
+  assert.equal(await page.evaluate(() => window.__ctl.active), 1);
   await page.waitForTimeout(300);
   await c.locator(".dial").tap();
   await page.waitForTimeout(300);
@@ -362,15 +362,15 @@ await check("360px ring tap: week → today's chart → the point in effect now 
   assert.match(await c.locator(".insp .tval").innerText(), /09:45/);
   await c.locator(".dial").tap();
   await page.waitForTimeout(300);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").selected), null);
+  assert.equal(await page.evaluate(() => window.__ctl.selected), null);
   await c.locator(".next").click();
   await c.locator(".next").click();
   await page.waitForTimeout(200);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").active), 3);
+  assert.equal(await page.evaluate(() => window.__ctl.active), 3);
   await c.locator(".dial").tap();
   await page.waitForTimeout(500);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").active), 1);
-  assert.equal(await page.evaluate(() => Math.round(document.querySelector("nle-schedule-card").dayPos.x)), 1);
+  assert.equal(await page.evaluate(() => window.__ctl.active), 1);
+  assert.equal(await page.evaluate(() => Math.round(window.__ctl.dayPos.x)), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -404,7 +404,7 @@ await check("360px ring hold + slide: scrubs today, header shows that time, rele
   assert.equal(s.mode, "idle");
   assert.ok(s.on < 0.01, `readout still shown ${s.on}`);
   assert.ok(Math.abs(s.a - 640 * 60) < 2, `dot not home: ${s.a}`);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").mode), "week");
+  assert.equal(await page.evaluate(() => window.__ctl.mode), "week");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -442,7 +442,7 @@ await check("360px ring: a vertical scroll that starts on the ring scrolls the p
   assert.equal(s.mode, "idle");
   assert.ok(s.on < 0.01);
   assert.ok(await page.evaluate(() => scrollY) > 40, "page did not scroll");
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").mode), "week");
+  assert.equal(await page.evaluate(() => window.__ctl.mode), "week");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -464,7 +464,7 @@ await check("768px ring keyboard: arrows look through the day, Escape returns, E
   assert.equal((await rg(page)).mode, "idle");
   await page.keyboard.press("Enter");
   await dayOpen(page);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").active), 1);
+  assert.equal(await page.evaluate(() => window.__ctl.active), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -483,7 +483,7 @@ await check("768px ring mouse drag scrubs at once", async () => {
   assert.match(await card(page).locator(".scrub .sat").innerText(), /at 06:00/);
   await page.mouse.up();
   await page.waitForTimeout(100);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").mode), "week", "a drag must not count as a tap");
+  assert.equal(await page.evaluate(() => window.__ctl.mode), "week", "a drag must not count as a tap");
   await ctx.close();
 });
 
@@ -494,7 +494,7 @@ await check("360px read-only ring: tap explains the hold; hold still scrubs", as
   await c.locator(".dial").tap();
   await page.waitForTimeout(400);
   assert.match(await c.locator(".scrub .sat").innerText(), /Hold the ring/);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").mode), "week");
+  assert.equal(await page.evaluate(() => window.__ctl.mode), "week");
   const d = await dialBox(page);
   const t = await touch(page);
   await t.down(...at(d, 10.67));
@@ -521,13 +521,13 @@ await check("reduced motion: the ring doesn't scale, the dot returns without a s
 });
 
 // ---------- the ring's hub: the heat grip ----------
-const heat = (page) => page.evaluate(() => { const k = document.querySelector("nle-schedule-card"); const r = k.rg; return { mode: r.mode, q: r.h?.q ?? null, v0: r.h?.v0 ?? null, dirty: k.dirty(), t945: k.work[1].find((s) => s.time === 9.75 * 3600)?.temp }; });
+const heat = (page) => page.evaluate(() => { const k = window.__ctl; const r = k.rg; return { mode: r.mode, q: r.h?.q ?? null, v0: r.h?.v0 ?? null, dirty: k.dirty(), t945: k.work[1].find((s) => s.time === 9.75 * 3600)?.temp }; });
 
 await check("360px hub hold + slow slide up: steady 0.5 °C steps, release = one pending change, preview sends nothing", async () => {
   const { page, ctx, errors } = await open(360);
   const c = card(page);
   await ringLoaded(page);
-  await page.waitForFunction(() => document.querySelector("nle-schedule-card").edit);
+  await page.waitForFunction(() => window.__ctl.em);
   const d = await dialBox(page);
   const t = await touch(page);
   await t.down(d.cx, d.cy);
@@ -563,7 +563,7 @@ await check("360px hub hold + slow slide up: steady 0.5 °C steps, release = one
 await check("360px hub: a resting, trembling finger never changes the value; cancel reverts", async () => {
   const { page, ctx } = await open(360);
   await ringLoaded(page);
-  await page.waitForFunction(() => document.querySelector("nle-schedule-card").edit);
+  await page.waitForFunction(() => window.__ctl.em);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   const d = await dialBox(page);
@@ -603,7 +603,7 @@ await check("360px hub: a vertical scroll that starts on the number scrolls the 
 await check("360px hub: grabbing again while the last change is on show continues from the new value", async () => {
   const { page, ctx } = await open(360);
   await ringLoaded(page);
-  await page.waitForFunction(() => document.querySelector("nle-schedule-card").edit);
+  await page.waitForFunction(() => window.__ctl.em);
   const d = await dialBox(page);
   const t = await touch(page);
   await t.down(d.cx, d.cy);
@@ -619,7 +619,7 @@ await check("360px hub: grabbing again while the last change is on show continue
   assert.equal(s.v0, 18.5);
   await t.up();
   await page.waitForTimeout(200);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").undoStack.length), 1);
+  assert.equal(await page.evaluate(() => window.__ctl.undoStack.length), 1);
   await ctx.close();
 });
 
@@ -634,7 +634,7 @@ await check("768px heat by keyboard: ↑ on the dial warms now; after →, ↓ c
   for (let i = 0; i < 29; i++) await page.keyboard.press("ArrowRight"); // 10:40 → 10:45 → 17:45
   await page.keyboard.press("ArrowDown");
   await page.waitForTimeout(100);
-  assert.equal(await page.evaluate(() => document.querySelector("nle-schedule-card").work[1].find((s) => s.time === 17.75 * 3600).temp), 21.5);
+  assert.equal(await page.evaluate(() => window.__ctl.work[1].find((s) => s.time === 17.75 * 3600).temp), 21.5);
   assert.match(await c.locator(".sr").innerText(), /17:45 to 22:00: heat to 21\.5°/);
   await page.keyboard.press("Escape");
   const rng = c.locator(".heatnow");
@@ -649,7 +649,7 @@ await check("768px heat by keyboard: ↑ on the dial warms now; after →, ↓ c
 });
 
 // ---------- the held dial grows ----------
-const zoomState = (page) => page.evaluate(() => { const k = document.querySelector("nle-schedule-card"); const z = k.shadowRoot.querySelector(".zoom"); const b = k.shadowRoot.querySelector(".zr")?.getBoundingClientRect(); return { open: !!z?.matches(":popover-open"), b: b && { x: b.x, y: b.y, w: b.width, h: b.height }, vw: innerWidth, vh: innerHeight, dial: k.shadowRoot.querySelector(".dial").style.opacity }; });
+const zoomState = (page) => page.evaluate(() => { const k = window.__ctl; const z = k.sr.querySelector(".zoom"); const b = k.sr.querySelector(".zr")?.getBoundingClientRect(); return { open: !!z?.matches(":popover-open"), b: b && { x: b.x, y: b.y, w: b.width, h: b.height }, vw: innerWidth, vh: innerHeight, dial: k.sr.querySelector(".dial").style.opacity }; });
 
 await check("360px ring hold: the dial grows large with the finger on its rim, shrinks back on release", async () => {
   const { page, ctx, errors } = await open(360);
@@ -683,7 +683,7 @@ await check("360px hub hold: the large dial sits clear of the thumb and shows th
   const { page, ctx, errors } = await open(360);
   const c = card(page);
   await ringLoaded(page);
-  await page.waitForFunction(() => document.querySelector("nle-schedule-card").edit);
+  await page.waitForFunction(() => window.__ctl.em);
   const d = await dialBox(page);
   const t = await touch(page);
   await t.down(d.cx, d.cy);

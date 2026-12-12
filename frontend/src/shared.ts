@@ -1,5 +1,4 @@
 // Bits shared by the card and the lazily loaded editor.
-import { css } from "lit";
 import { DAY_SECONDS, entryTemp, type Period } from "./model.ts";
 
 export interface HassEntity {
@@ -53,7 +52,8 @@ export function announce(root: ShadowRoot | null, text: string) {
   requestAnimationFrame(() => (el.textContent = text));
 }
 
-export const baseStyles = css`
+/** Base CSS for the editor's shadow root (injected as a <style>). */
+export const baseStyles = `
   :host {
     --nle-radius: var(--ha-card-border-radius, 12px);
     --nle-gap: 8px;

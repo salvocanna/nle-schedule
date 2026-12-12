@@ -1,14 +1,15 @@
 // Shared by the card (glance, chart rendering) and its lazily loaded editing code.
 import { DAY_SECONDS, formatTime } from "./model.ts";
 import { type Week, carryIn } from "./work.ts";
-import type { Spring } from "./spring.ts";
 
 export const SLOP = 8; // px before a touch counts as movement
 export const HOLD_MS = 320; // press-and-hold to arm a point / add one
-export const MIN_PX_PER_HALF_DEGREE = 16; // drag gain floor for temperature
+export const MIN_PX_PER_HALF_DEGREE = 16; // drag gain floor for temperature on the day chart
+export const HEAT_PX_PER_STEP = 32; // the ring's heat grip: vertical travel per 0.5 °C
 export const MIN_PX_PER_SLOT = 11; // drag gain floor for time (one 15-min slot)
 export const THRESH = 0.7; // steps of travel from the current value needed to change it (0.5 = no hysteresis)
 export const HIT_R = 34; // nearest-point hit radius (px)
+export const R = 38; // the ring's radius in its 100-unit viewBox
 
 export interface Live {
   room?: number;
@@ -75,9 +76,8 @@ export const ICON = {
 };
 /** Ease with a little overshoot, for points popping in as the chart opens. */
 export const backOut = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
-export const SVGNS = "http://www.w3.org/2000/svg";
 export const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, cls?: string) => {
-  const e = document.createElementNS(SVGNS, tag);
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
   if (cls) e.setAttribute("class", cls);
   return e;
 };
@@ -105,41 +105,3 @@ export function stripSVG(segs: { from: number; to: number; temp: number }[], w: 
   }
   return s;
 }
-
-/** Per-setpoint animated display state, keyed by uid; outlives deletion while it shrinks away. */
-export interface Vis {
-  uid: number;
-  day: number;
-  temp: Spring;
-  time: Spring;
-  scale: Spring;
-  pop: Spring; // label "pop" on each step
-  offX: Spring; // handle offset from its chart position (finger / release)
-  offY: Spring;
-  ghost: boolean;
-  el?: HTMLButtonElement;
-  dotEl?: HTMLElement;
-  lastLabel?: string;
-  lastShown?: boolean;
-  lastColor?: string;
-}
-
-export type Gesture =
-  | { kind: "none" }
-  | {
-      kind: "pending" | "armed" | "temp" | "time" | "swipe" | "ignored";
-      id: number;
-      type: string;
-      x0: number; y0: number; x: number; y: number;
-      t0: number;
-      uid: number | null; // point under the finger
-      fromSelected: boolean;
-      hx0: number; hy0: number; // handle position at pointerdown
-      v0: number; q: number; // start value and current quantized value
-      lo: number; hi: number; // value bounds
-      g: number; // px per step on the drag axis
-      dayPos0: number;
-      samples: { t: number; x: number; y: number }[];
-      timer: number;
-      atLimit: boolean;
-    };

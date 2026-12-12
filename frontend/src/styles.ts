@@ -168,9 +168,9 @@ button.tb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; str
   position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 16px);
   background: var(--hc-bg); border-radius: 16px; border: 1px solid var(--hc-line);
   box-shadow: 0 12px 40px rgba(0,0,0,.28); display: flex; flex-direction: column; overflow: hidden;
-  transform-origin: 85% 100%; will-change: transform, opacity; visibility: hidden; z-index: 6;
+  transform-origin: 85% 100%; will-change: transform, opacity; z-index: 6;
 }
-.scrim { position: absolute; inset: 0; z-index: 5; background: rgba(0,0,0,.28); will-change: opacity; visibility: hidden; }
+.scrim { position: absolute; inset: 0; z-index: 5; background: rgba(0,0,0,.28); will-change: opacity; }
 .sheet h3 { margin: 0; font-size: 1rem; font-weight: 600; padding: 14px 16px 4px; }
 .sheet .note { font-size: .78rem; color: var(--hc-fg2); padding: 0 16px 8px; }
 .sheet .body { overflow: auto; padding: 0 16px; flex: 1; overscroll-behavior: contain; }
@@ -199,4 +199,39 @@ button.tb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; str
 .sheet .st.ok { color: var(--success-color, #2e7d32); }
 .sheet .st.warn, .sheet .st.err { color: var(--error-color, #c62828); }
 .sheet .over { margin-bottom: 10px; }
+
+/* ---------- the ring as a control, and its large dial ---------- */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} .dial{cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none} .dial svg{will-change:transform} .dial .nt{fill: none;stroke: var(--hc-fg);stroke-width: 1.4;opacity: 0;} .arcs circle.hot{stroke-width: 13;} .dial.scrubbing .arcs circle:not(.hot){opacity: .32 !important;} .scrub{position: absolute;left: 0;right: 0;bottom: 0;top: 19px;display: flex;flex-direction: column;justify-content: center;gap: 1px;visibility: hidden;pointer-events: none;will-change: transform, opacity;} .scrub .sat{font-size: 15px;font-weight: 500;font-variant-numeric: tabular-nums;} .scrub .sv{display: flex;align-items: baseline;column-gap: 8px;flex-wrap: wrap;} .scrub .stemp{font-size: 30px;font-weight: 600;letter-spacing: -.03em;line-height: 1.05;font-variant-numeric: tabular-nums;} .scrub .span{font-size: 12.5px;color: var(--hc-fg2);font-variant-numeric: tabular-nums;} .scrub.hint .sv{display: none;} .scrub.hint .sat{font-size: 13px;color: var(--hc-fg2);line-height: 1.3;} .arcs circle{transition-property: stroke-dasharray, stroke-dashoffset, stroke, opacity, stroke-width;} @container (max-width: 330px){.scrub .stemp{font-size: 26px;}} @media (prefers-reduced-motion: reduce){.arcs circle{transition: none;}}
+.hubv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;pointer-events:none;opacity:0;will-change:transform,opacity}
+.hubv b{font-size:21px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;will-change:transform}
+.hubv span{font-size:9px;color:var(--hc-fg2);margin-top:3px;text-transform:uppercase;letter-spacing:.08em}
+.hubv i{position:absolute;left:50%;width:0;height:0;margin-left:-4px;border:4px solid transparent;opacity:.55}
+.hubv i.up{top:22%;border-bottom-color:var(--hc-fg);border-top:0}.hubv i.dn{bottom:22%;border-top-color:var(--hc-fg);border-bottom:0}
+.roomt{will-change:opacity}
+.dial.heatgrip .arcs circle.hot{transition:none}
+.dial.kf{box-shadow:0 0 0 2px var(--hc-accent)}
+@container (max-width: 330px){.hubv b{font-size:17px}.hubv span{font-size:8px}}
+.zoom{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;color:var(--hc-fg)}
+.zoom:not(:popover-open){display:none}
+.zbg{position:absolute;inset:0;background:color-mix(in srgb,var(--hc-bg) 80%,transparent);opacity:0;will-change:opacity}
+.zr{position:absolute;left:0;top:0;border-radius:50%;background:var(--hc-bg);box-shadow:0 14px 44px rgba(0,0,0,.28),0 0 0 1px var(--hc-line);transform-origin:50% 50%;will-change:transform}
+.zr svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.zr .track{fill:none;stroke:color-mix(in srgb,var(--hc-fg) 8%,transparent);stroke-width:9}
+.zr .hr{font-size:4.3px;fill:var(--hc-fg2);text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
+.zoom.scrubbing .arcs circle:not(.hot){opacity:.32 !important}
+.zoom.heatgrip .arcs circle.hot{transition:none}
+.zc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;opacity:0}
+.za{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;max-width:62%}
+.zt{font-size:56px;font-weight:650;letter-spacing:-.04em;line-height:1;margin:4px 0 3px;font-variant-numeric:tabular-nums;will-change:transform}
+.zs{font-size:13.5px;color:var(--hc-fg2);font-variant-numeric:tabular-nums;max-width:62%}
+.zc i{width:0;height:0;border:7px solid transparent;opacity:0;margin:6px 0}
+.zoom.heatgrip .zc i{opacity:.5}
+.zc i.up{border-bottom-color:var(--hc-fg);border-top:0}.zc i.dn{border-top-color:var(--hc-fg);border-bottom:0}
+/* ---------- the notice under the header after a change made on the ring ---------- */
+.notice { overflow: hidden; }
+.notice .in { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 8px 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--hc-accent) 10%, transparent); }
+.notice .tx { flex: 1; min-width: 0; font-size: .86rem; line-height: 1.25; }
+.notice .tx b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+.notice .tx small { display: block; font-size: .74rem; color: var(--hc-fg2); }
+.notice .primary { background: var(--hc-accent); color: var(--text-primary-color, #fff); font-weight: 600; }
 `;

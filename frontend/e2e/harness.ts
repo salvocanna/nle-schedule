@@ -42,4 +42,6 @@ Object.assign(card, { layout: "grid", preview: false, editMode: false, isPanel: 
 card.setConfig({ type: "custom:nle-schedule-card", entity: "sensor.living_room_schedule", climate_entity: "climate.living_room" });
 card.hass = hass;
 document.querySelector("#host")!.appendChild(card);
+// The checks probe the card's controller (state and animated values), not the element.
+(window as any).__ctl = await card.inspect();
 (window as any).__ready = true;
