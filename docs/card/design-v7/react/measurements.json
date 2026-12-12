@@ -1,0 +1,178 @@
+{
+ "when": "2026-12-12T18:01:52.590Z",
+ "note": "Chromium: CDP touch, CPU throttled 4x. WebKit: mouse pointer, no throttle (Playwright WebKit has no CPU throttle or touch moves).",
+ "engines": {
+  "chromium": {
+   "hubDrag": {
+    "frames": {
+     "n": 604,
+     "p50": 16,
+     "p95": 17,
+     "max": 26,
+     "over20ms": 1
+    },
+    "steps": [
+     {
+      "px": 23,
+      "q": 19
+     },
+     {
+      "px": 55,
+      "q": 19.5
+     },
+     {
+      "px": 87,
+      "q": 20
+     },
+     {
+      "px": 119,
+      "q": 20.5
+     },
+     {
+      "px": 151,
+      "q": 21
+     }
+    ],
+    "pxBetweenSteps": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "framesShowingStaleStep": {
+     "late": 0,
+     "judged": 604,
+     "maxRun": 0
+    },
+    "committed": {
+     "dirty": true,
+     "undo": 1
+    }
+   },
+   "release": {
+    "frames": {
+     "n": 33,
+     "p50": 16,
+     "p95": 17,
+     "max": 17,
+     "over20ms": 0
+    },
+    "ms": 559,
+    "startPx": 189.6,
+    "endPx": 0,
+    "endScale": 0.3,
+    "maxStepAwayPx": 1.2,
+    "notice": "Heat to 19.5° now, until 12:00\nNot sent yet. Preview shows what would change.\nUndo\nPreview"
+   },
+   "tremble": {
+    "distinctValues": [
+     18.5
+    ],
+    "changeMade": false
+   },
+   "interrupt": {
+    "maxHubOpacityChangePerFrame": 0.117,
+    "undoEntriesAfterRegrab": 1
+   },
+   "rimScrub": {
+    "frames": {
+     "n": 326,
+     "p50": 16,
+     "p95": 17,
+     "max": 20,
+     "over20ms": 0
+    },
+    "returnFrames": {
+     "n": 32,
+     "p50": 16,
+     "p95": 17,
+     "max": 17,
+     "over20ms": 0
+    }
+   },
+   "externalRequests": []
+  },
+  "webkit": {
+   "hubDrag": {
+    "frames": {
+     "n": 230,
+     "p50": 16,
+     "p95": 18,
+     "max": 19,
+     "over20ms": 0
+    },
+    "steps": [
+     {
+      "px": 23,
+      "q": 19
+     },
+     {
+      "px": 55,
+      "q": 19.5
+     },
+     {
+      "px": 87,
+      "q": 20
+     },
+     {
+      "px": 119,
+      "q": 20.5
+     },
+     {
+      "px": 151,
+      "q": 21
+     }
+    ],
+    "pxBetweenSteps": [
+     32,
+     32,
+     32,
+     32
+    ],
+    "framesShowingStaleStep": {
+     "late": 8,
+     "judged": 230,
+     "maxRun": 1
+    },
+    "committed": {
+     "dirty": true,
+     "undo": 1
+    }
+   },
+   "release": {
+    "note": "no large dial: it grows for touch only"
+   },
+   "tremble": {
+    "distinctValues": [
+     18.5
+    ],
+    "changeMade": false
+   },
+   "interrupt": {
+    "maxHubOpacityChangePerFrame": 0.125,
+    "undoEntriesAfterRegrab": 1
+   },
+   "rimScrub": {
+    "frames": {
+     "n": 121,
+     "p50": 16,
+     "p95": 18,
+     "max": 19,
+     "over20ms": 0
+    },
+    "returnFrames": {
+     "n": 32,
+     "p50": 16,
+     "p95": 18,
+     "max": 19,
+     "over20ms": 0
+    }
+   },
+   "externalRequests": []
+  }
+ },
+ "reducedMotion": {
+  "q": 19.5,
+  "t": "translate3d(0px, 0px, 0px)"
+ }
+}
