@@ -5,7 +5,7 @@
 // the controller paints those directly (React renders their elements once and leaves them be).
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { AnimatePresence, MotionConfig, motion, useTransform, type Transition } from "motion/react";
+import { AnimatePresence, LazyMotion, MotionConfig, m as motion, useTransform, type Transition } from "motion/react";
 import { DAY_NAMES, DAY_SHORT, DAY_SECONDS, TEMP_MIN, TEMP_MAX, formatTime } from "./model.ts";
 import { css } from "./styles.ts";
 import { Ctl } from "./ctl.ts";
@@ -27,6 +27,10 @@ const useRing = (c: Ctl) => useSyncExternalStore(c.ring.sub, c.ring.get);
 const Icon = ({ svg, className }: { svg: string; className?: string }) => <span className={className} style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: svg }} />;
 const until = (to: number) => (to >= DAY_SECONDS ? "midnight" : formatTime(to));
 
+// Fetched as soon as this chunk runs, so it is usually there by the first animation.
+const featuresP = import("./features.ts").then((x) => x.default);
+const features = () => featuresP;
+
 function App({ c }: { c: Ctl }) {
   useMain(c);
   useEffect(() => { c.attach(); return () => c.detach(); }, [c]);
@@ -36,6 +40,7 @@ function App({ c }: { c: Ctl }) {
   const cls = ["card", c.msg || !c.base ? "empty" : "", c.canEdit ? "" : "ro", h.heating && !h.ov ? "heating" : ""].filter(Boolean).join(" ");
   return (
     <MotionConfig reducedMotion="user">
+      <LazyMotion features={features}>
       <style>{css}</style>
       <div className={cls} onKeyDown={keys} style={{ "--orb": tempColor(h.target ?? 18) } as React.CSSProperties}>
         <Header c={c} />
@@ -47,6 +52,7 @@ function App({ c }: { c: Ctl }) {
         <div className="sr" aria-live="assertive" ref={(e) => { c.el.sr = e; }} />
       </div>
       <Zoom c={c} />
+      </LazyMotion>
     </MotionConfig>
   );
 }

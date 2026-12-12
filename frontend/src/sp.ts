@@ -1,8 +1,8 @@
-// A named spring on one motion value. motion's animate() does the physics and keeps velocity
+// A named spring on one motion value. motion (animateSingleValue) does the physics and keeps velocity
 // when a spring is retargeted mid-flight; this only remembers each value's target and spring
 // settings, because the card reads targets back (where the day swipe is heading, whether the
 // sheet is opening) and retargets the same value from many places.
-import { animate, motionValue, type MotionValue } from "motion/react";
+import { animateSingleValue, motionValue, type MotionValue } from "motion/react";
 
 export interface SpOpts {
   /** Stiffness (1/s²). */
@@ -43,7 +43,7 @@ export class Sp {
     if (target === this.x && !vel && !this.mv.isAnimating()) return this;
     // Reduced motion: no overshoot, a little quicker to settle.
     const k = reduced ? this.k * 1.6 : this.k, z = reduced ? Math.max(1, this.z) : this.z;
-    animate(this.mv, target, {
+    animateSingleValue(this.mv, target, {
       type: "spring", stiffness: k, damping: 2 * z * Math.sqrt(k), mass: 1,
       restDelta: this.eps, restSpeed: this.eps * 10,
       ...(vel !== undefined ? { velocity: vel } : {}),
