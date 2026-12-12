@@ -1,0 +1,2 @@
+/*! Third-party licences: THIRD_PARTY_LICENSES.txt next to this file */
+import{y as t}from"./chunk-ER4PNPA6.js";var s,d=e=>{s=t(e)?e:void 0},n=()=>{s=void 0},o={pointerdown:d,pointerup:n,pointercancel:n},i=e=>{for(let r in o)window[e](r,o[r],!0)};function a(){return typeof window>"u"?n:(i("addEventListener"),()=>{i("removeEventListener"),n()})}export{s as a,a as b};

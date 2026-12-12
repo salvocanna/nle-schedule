@@ -2,7 +2,8 @@
 // (the integration auto-loads it with ?v=<version>); everything else is a chunk it imports.
 import { build } from "esbuild";
 import { gzipSync } from "node:zlib";
-import { readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const out = "../custom_components/nle_schedule/frontend";
 
@@ -22,10 +23,28 @@ const res = await build({
   metafile: true,
   entryPoints: { "nle-schedule-card": "src/card.ts" },
   bundle: true, splitting: true, format: "esm", minify: true, target: "es2022",
-  outdir: out, chunkNames: "chunks/[name]-[hash]", legalComments: "none", logLevel: "warning",
+  outdir: out, chunkNames: "chunks/[name]-[hash]", legalComments: "eof", // keep the @license banners React ships in each chunk
+  banner: { js: "/*! Third-party licences: THIRD_PARTY_LICENSES.txt next to this file */" }, logLevel: "warning",
   plugins: [squeezeCss],
   define: { "process.env.NODE_ENV": '"production"' }, // React's production build
 });
+
+// The full licence text of every npm package in the bundle (motion's packages ship no banner),
+// in one file next to the entry, so it travels with every install.
+const pkgRoots = new Map();
+for (const input of Object.keys(res.metafile.inputs)) {
+  if (!input.includes("node_modules/")) continue;
+  let d = dirname(input);
+  while (d.includes("node_modules/") && !existsSync(join(d, "package.json"))) d = dirname(d);
+  const pkg = JSON.parse(readFileSync(join(d, "package.json"), "utf8"));
+  if (!pkg.name || pkgRoots.has(pkg.name)) continue;
+  const lic = readdirSync(d).find((f) => /^licen[cs]e/i.test(f));
+  if (!lic) throw new Error(`no licence file in ${pkg.name}`);
+  pkgRoots.set(pkg.name, `${pkg.name} ${pkg.version} (${pkg.license})\n\n${readFileSync(join(d, lic), "utf8").trim()}\n`);
+}
+writeFileSync(`${out}/THIRD_PARTY_LICENSES.txt`,
+  "The NLE Schedule card bundles the following packages.\n\n" +
+  [...pkgRoots.keys()].sort().map((k) => pkgRoots.get(k)).join("\n" + "-".repeat(72) + "\n\n"));
 
 // Size report (gzip). No pass/fail budget: the card is React + motion now, a deliberate choice;
 // the numbers are here so a change in size is seen.
