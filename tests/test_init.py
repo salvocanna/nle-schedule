@@ -53,7 +53,7 @@ async def test_entities(hass, entry):
     nxt = _state(hass, "sensor.thermostat_schedule_next_schedule_change")
     assert dt_util.parse_datetime(nxt.state) == datetime.fromisoformat("2026-12-07 22:00:00+00:00")
     assert nxt.attributes["temp"] == 17
-    cal = _state(hass, "calendar.thermostat_schedule_schedule")
+    cal = _state(hass, "calendar.thermostat_schedule_calendar")
     assert cal.attributes["message"] == "21 °C"
 
 
@@ -69,7 +69,7 @@ async def test_calendar_events_cover_week(hass, entry, hass_client):
     start = "2026-12-07T00:00:00+00:00"
     end = "2026-12-14T00:00:00+00:00"
     resp = await client.get(
-        "/api/calendars/calendar.thermostat_schedule_schedule",
+        "/api/calendars/calendar.thermostat_schedule_calendar",
         params={"start": start, "end": end},
     )
     assert resp.status == 200, await resp.text()

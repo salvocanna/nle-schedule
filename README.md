@@ -5,7 +5,7 @@ A Home Assistant view of the weekly schedule on a Nest thermostat running [No Lo
 It sits alongside the climate integration (for example [patricktr/NoLongerEvil-HomeAssistant](https://github.com/patricktr/NoLongerEvil-HomeAssistant)) and never controls the thermostat. Writing the schedule is possible but off by default (see below). The schedule keeps running on the thermostat itself, so nothing changes if Home Assistant is down.
 
 ## What you get
-- **Calendar** `calendar.<name>_schedule_schedule`: one event per scheduled setpoint period.
+- **Calendar** `calendar.<name>_schedule_calendar` (`calendar.<name>_schedule_schedule` on installs from before 0.4.0b3; its state is always On, as some period is always running): one event per scheduled setpoint period.
 - **Sensors**:
   - Schedule version (`sensor.<name>_schedule_schedule_version`; installs from before 0.4.0b3 keep `sensor.<name>_schedule_schedule`): state is a short hash, attributes are the full schedule, and the recorder keeps every change.
   - Scheduled target: what the schedule asks for right now.
