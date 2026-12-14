@@ -15,7 +15,7 @@ const hass: any = {
   states: {
     "sensor.thermostat_schedule": {
       entity_id: "sensor.thermostat_schedule", state: "aaaaaaaaaaaa",
-      attributes: { ...original, week_start: "monday", config_entry_id: "entry1", sha256: SHA },
+      attributes: { ...original, day_keys: { "0": "monday", "1": "tuesday", "2": "wednesday", "3": "thursday", "4": "friday", "5": "saturday", "6": "sunday" }, display_order: ["0", "1", "2", "3", "4", "5", "6"], config_entry_id: "entry1", sha256: SHA },
     },
     "climate.thermostat": { entity_id: "climate.thermostat", state: "heat", attributes: { current_temperature: 20.4, temperature: params.get("override") ? 23 : undefined } },
   },

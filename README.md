@@ -35,6 +35,13 @@ The key is sent only to `https://nolongerevil.com/api/v1`, and only in the Autho
 
 **Temperatures:** labels are rounded to 0.5 °C like the thermostat's display; the "Scheduled target" sensor keeps the raw value.
 
+**Logs:** every write step logs at INFO (token issued or refused, re-read match, backup, `PUT` with size, hash, status and time, read-back result). Full bodies log at DEBUG. The API key and the Authorization header are never logged. For DEBUG:
+```yaml
+logger:
+  logs:
+    custom_components.nle_schedule: debug
+```
+
 ## Development
 ```bash
 uv venv --python 3.13 .venv-test

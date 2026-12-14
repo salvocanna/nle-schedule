@@ -126,6 +126,7 @@ async def _preview_set_schedule(call: ServiceCall) -> ServiceResponse:
     }
     current_sha = sha256_json(current)
     if (wanted := call.data.get(ATTR_BASE)) and wanted != current_sha:
+        _LOGGER.info("Schedule preview: stale (current sha256 %s, caller's base %s); nothing applied", current_sha, wanted)
         return {**base, "stale": True, "current_sha256": current_sha, "base_sha256": wanted}
 
     changes = call.data.get(ATTR_CHANGES)
@@ -155,6 +156,8 @@ async def _preview_set_schedule(call: ServiceCall) -> ServiceResponse:
     token = None
     if not blocked:
         token = writer.issue_token(current, build_put_body(proposed), changed, restore_of)
+    else:
+        _LOGGER.info("Schedule preview: no write token: %s", "; ".join(blocked))
     _LOGGER.info(
         "Schedule preview (NOT sent): PUT %s, %d bytes, sha256 %s, %d entr%s changed: %s",
         path,
@@ -164,6 +167,7 @@ async def _preview_set_schedule(call: ServiceCall) -> ServiceResponse:
         "y" if len(changed) == 1 else "ies",
         ", ".join(changed) or "none",
     )
+    _LOGGER.debug("Schedule preview body: %s", result["would_send_body"])
     return {
         **base,
         "stale": False,

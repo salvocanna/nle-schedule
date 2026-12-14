@@ -45,7 +45,9 @@ class FakeApi:
     async def _put(self, method, url, data):
         if self.put_status < 400 and self.store_puts:
             self.text = '{"device": {"id": "%s"}, %s' % (DEVICE_ID, data.decode()[1:])
-        return AiohttpClientMockResponse(method, url, status=self.put_status, text="{}")
+        return AiohttpClientMockResponse(method, url, status=self.put_status, text=self.put_answer)
+
+    put_answer = "{}"
 
     def set_schedule_text(self, schedule: dict) -> None:
         self.text = json.dumps({"device": {"id": DEVICE_ID}, "schedule": schedule})
@@ -300,3 +302,77 @@ async def test_removing_the_entry_deletes_its_backups(hass, enabled, api, hass_s
     await hass.config_entries.async_remove(enabled.entry_id)
     await hass.async_block_till_done()
     assert key not in hass_storage
+
+
+# --- Logging ------------------------------------------------------------------
+
+
+async def test_logs_every_step_and_never_a_secret(hass, enabled, api, caplog, freezer):
+    caplog.set_level(logging.DEBUG)
+    preview = await _call(hass, "preview_set_schedule", changes=EDIT)
+    r = await _call(hass, "set_schedule", write_token=preview["write_token"])
+    await _call(hass, "list_backups")
+    freezer.tick(20)
+    restore = await _call(hass, "preview_set_schedule", restore_backup=r["backup_id"])
+    # A failing write whose error answer echoes secrets back.
+    api.put_status = 500
+    api.put_answer = '{"error": "bad", "authorization": "Bearer %s", "api_key": "%s", "token": "abc123secret"}' % (FAKE_KEY, FAKE_KEY)
+    with pytest.raises(HomeAssistantError):
+        await _call(hass, "set_schedule", write_token=restore["write_token"])
+    # Refusals.
+    with pytest.raises(ServiceValidationError):
+        await _call(hass, "set_schedule", write_token="nope")
+
+    info = "\n".join(rec.getMessage() for rec in caplog.records if rec.levelno >= logging.INFO)
+    for expected in (
+        "Write token issued for PUT",
+        "token accepted (entries 0/10)",
+        "Re-read matches the preview base",
+        "Backup ",
+        "PUT /thermostat/%s/schedule, " % DEVICE_ID,
+        "-> HTTP 200 in",
+        "Schedule written: PUT",
+        "Read-back verified",
+        "changed entries: 0/10",
+        "list_backups: 1 kept",
+        "Restore preview of backup",
+        "-> HTTP 500 in",
+        "answered HTTP 500",
+        "Schedule write failed",
+        "set_schedule refused: unknown write token",
+    ):
+        assert expected in info, expected
+    debug = caplog.text
+    assert "PUT body: {\"schedule\"" in debug and "Schedule after writing:" in debug
+    leaks = [l for l in debug.splitlines() if FAKE_KEY in l or "Bearer" in l or "abc123secret" in l]
+    assert leaks == []
+    assert FAKE_KEY not in debug and "Bearer" not in debug and "abc123secret" not in debug
+    assert "Authorization" not in debug
+
+
+async def test_lost_update_log_names_the_entry(hass, enabled, api, caplog):
+    caplog.set_level(logging.INFO)
+    preview = await _call(hass, "preview_set_schedule", changes=EDIT)
+    api.text = TEXT.replace('"temp": 18.89972', '"temp": 20.0')
+    with pytest.raises(HomeAssistantError):
+        await _call(hass, "set_schedule", write_token=preview["write_token"])
+    assert "changed since the preview" in caplog.text and "1 differences in 1/1" in caplog.text
+
+
+async def test_writes_off_is_logged(hass, api, caplog):
+    caplog.set_level(logging.INFO)
+    await _setup(hass, False)
+    await _call(hass, "preview_set_schedule")
+    with pytest.raises(ServiceValidationError):
+        await _call(hass, "set_schedule", write_token="x")
+    assert "no write token: schedule writes are off" in caplog.text
+    assert "set_schedule refused: schedule writes are off" in caplog.text
+
+
+def test_redact():
+    from custom_components.nle_schedule.api import redact
+
+    text = 'Bearer nle_abcdefgh123 {"api_key": "s3cret", "token":"t0k"} nle_zzzzzzzzzz plain'
+    out = redact(text, "s3cret")
+    assert "nle_abc" not in out and "s3cret" not in out and "t0k" not in out and "nle_zzz" not in out
+    assert out.endswith("plain")

@@ -55,6 +55,17 @@ class PendingWrite:
     issued: float  # monotonic
 
 
+def _entries(diffs: list[str]) -> str:
+    """'1/1, 3/0' from strict_diff paths like '$.days.1.1.temp'; top-level keys as named."""
+    out: list[str] = []
+    for d in diffs:
+        parts = d.split(":")[0].split(".")
+        name = f"{parts[2]}/{parts[3]}" if len(parts) > 3 and parts[1] == "days" else ".".join(parts[1:]) or "$"
+        if name not in out:
+            out.append(name)
+    return ", ".join(out) or "none"
+
+
 def _summary(diffs: list[str], limit: int = 5) -> str:
     more = f" (+{len(diffs) - limit} more)" if len(diffs) > limit else ""
     return "; ".join(diffs[:limit]) + more
@@ -84,7 +95,18 @@ class ScheduleWriter:
     def issue_token(self, base: Any, body: bytes, changed: list[str], restore_of: str | None = None) -> str:
         """Remember a previewed body; returns its token. Replaces any earlier one."""
         token = secrets.token_urlsafe(24)
+        replaced = self._pending is not None
         self._pending = PendingWrite(token, body, base, changed, restore_of, time.monotonic())
+        _LOGGER.info(
+            "Write token issued for PUT %s: %d bytes, schedule sha256 %s, entries %s%s; valid %d min%s",
+            self.path,
+            len(body),
+            sha256_json(json.loads(body)[PUT_WRAPPER_KEY]),
+            ", ".join(changed) or "none",
+            f", restoring backup {restore_of}" if restore_of else "",
+            WRITE_TOKEN_TTL.seconds // 60,
+            "; replaces the previous unused token" if replaced else "",
+        )
         return token
 
     # --- Backups -----------------------------------------------------------
@@ -95,12 +117,16 @@ class ScheduleWriter:
 
     async def backups(self) -> list[dict[str, Any]]:
         """Newest first, without the schedules themselves."""
-        return [{k: v for k, v in b.items() if k != "schedule_json"} for b in reversed(await self._load())]
+        items = await self._load()
+        _LOGGER.info("list_backups: %d kept%s", len(items), f", newest {items[-1]['id']}" if items else "")
+        return [{k: v for k, v in b.items() if k != "schedule_json"} for b in reversed(items)]
 
     async def get_backup(self, backup_id: str) -> Any:
         for item in await self._load():
             if item["id"] == backup_id:
+                _LOGGER.info("Restore preview of backup %s (saved %s, sha256 %s)", backup_id, item["saved_at"], item["sha256"])
                 return json.loads(item["schedule_json"])
+        _LOGGER.info("Restore preview refused: no backup %r", backup_id)
         raise ServiceValidationError(f"No backup {backup_id!r}; list_backups shows the ones kept")
 
     async def _backup(self, schedule: Any, reason: str) -> str:
@@ -119,6 +145,10 @@ class ScheduleWriter:
             }
         )
         await self._store.async_save({"backups": items[-BACKUPS_KEPT:]})
+        _LOGGER.info(
+            "Backup %s saved (%d bytes, sha256 %s, %s); %d kept",
+            backup_id, len(items[-1]["schedule_json"]), sha, reason, min(len(items), BACKUPS_KEPT),
+        )
         return backup_id
 
     # --- The write ---------------------------------------------------------
@@ -134,6 +164,7 @@ class ScheduleWriter:
 
     async def write(self, token: str) -> dict[str, Any]:
         if not self.enabled:
+            _LOGGER.info("set_schedule refused: schedule writes are off in the options")
             raise ServiceValidationError(
                 "Schedule writes are off. A person must turn on 'Allow schedule writes' in this "
                 "integration's options first; nothing was sent."
@@ -141,43 +172,64 @@ class ScheduleWriter:
         async with self._lock:
             pending = self._pending
             if pending is None or not hmac.compare_digest(pending.token.encode(), str(token).encode()):
+                _LOGGER.info(
+                    "set_schedule refused: unknown write token (%s)",
+                    "a newer token is pending" if pending else "no token pending: used, expired or never issued",
+                )
                 raise ServiceValidationError(
                     "Unknown write token. Only the token from the latest preview_set_schedule call is "
                     "accepted, once; run a new preview and have a person review it. Nothing was sent."
                 )
             if time.monotonic() - pending.issued > WRITE_TOKEN_TTL.total_seconds():
                 self._pending = None
+                _LOGGER.info("set_schedule refused: write token expired after %d min", WRITE_TOKEN_TTL.seconds // 60)
                 raise ServiceValidationError("The write token has expired; run a new preview. Nothing was sent.")
             if self._last_write is not None and time.monotonic() - self._last_write < MIN_WRITE_INTERVAL.total_seconds():
+                _LOGGER.info("set_schedule refused: last write was under %d s ago", MIN_WRITE_INTERVAL.seconds)
                 raise HomeAssistantError(
                     f"Another write happened less than {MIN_WRITE_INTERVAL.seconds} s ago and the device "
                     "would drop one of them; try again shortly. Nothing was sent."
                 )
             self._pending = None  # single use from here on, whatever happens next
+            _LOGGER.info(
+                "set_schedule: token accepted (entries %s%s); re-reading before writing",
+                ", ".join(pending.changed) or "none",
+                f", restoring backup {pending.restore_of}" if pending.restore_of else "",
+            )
 
             before = await self._get("before writing")
+            _LOGGER.debug("Schedule before writing: %s", json.dumps(before))
             if drift := strict_diff(pending.base, before):
+                _LOGGER.warning(
+                    "set_schedule aborted, nothing sent: the schedule changed since the preview "
+                    "(sha256 %s, preview was based on %s); %d differences in %s: %s",
+                    sha256_json(before), sha256_json(pending.base), len(drift), _entries(drift), _summary(drift),
+                )
                 raise HomeAssistantError(
                     "The schedule changed since the preview (e.g. on the dial or by Auto-Schedule): "
                     f"{_summary(drift)}. Nothing was sent; preview again."
                 )
+            _LOGGER.info("Re-read matches the preview base (sha256 %s); saving a backup", sha256_json(before))
             reason = f"before restoring {pending.restore_of}" if pending.restore_of else "before write"
             try:
                 backup_id = await self._backup(before, reason)
             except Exception as err:  # noqa: BLE001 - never write without a backup
+                _LOGGER.warning("set_schedule aborted, nothing sent: backup failed (%s)", type(err).__name__)
                 raise HomeAssistantError(f"Could not store a backup ({type(err).__name__}); nothing was sent") from err
 
+            _LOGGER.debug("PUT body: %s", pending.body.decode("utf-8"))
             try:
                 await self._client.put_schedule(self._device_id, pending.body)
             except NLEError as err:
                 self._last_write = time.monotonic()
+                _LOGGER.warning("Schedule write failed (%s); backup %s holds the schedule from before", err, backup_id)
                 raise HomeAssistantError(
                     f"The schedule write failed ({err}). The device may or may not have it; "
                     f"check with get_schedule. Backup {backup_id} holds the schedule from before."
                 ) from err
             self._last_write = time.monotonic()
-            _LOGGER.warning(
-                "Schedule written: PUT %s, %d bytes, sha256 %s, entries %s, backup %s",
+            _LOGGER.info(
+                "Schedule written: PUT %s, %d bytes, schedule sha256 %s, entries %s, backup %s",
                 self.path,
                 len(pending.body),
                 sha256_json(json.loads(pending.body)[PUT_WRAPPER_KEY]),
@@ -199,7 +251,9 @@ class ScheduleWriter:
             try:
                 after = await self._get("after writing")
             except HomeAssistantError as err:
+                _LOGGER.warning("Read-back after the write failed: %s", err)
                 return {**result, "verified": False, "verify_error": str(err)}
+            _LOGGER.debug("Schedule after writing: %s", json.dumps(after))
             mismatch = strict_diff(intended, after)
             result |= {
                 "after_sha256": sha256_json(after),
@@ -207,8 +261,17 @@ class ScheduleWriter:
                 "differences_from_sent": mismatch,
                 "differences_from_before": strict_diff(before, after),
             }
+            changed_now = result["differences_from_before"]
+            if not mismatch:
+                _LOGGER.info(
+                    "Read-back verified: schedule now equals what was sent (sha256 %s); changed entries: %s",
+                    result["after_sha256"], _entries(changed_now) if changed_now else "none",
+                )
             if mismatch:
-                _LOGGER.warning("Schedule after the write differs from what was sent: %s", _summary(mismatch))
+                _LOGGER.warning(
+                    "Read-back differs from what was sent (sha256 %s): %d differences in %s: %s",
+                    result["after_sha256"], len(mismatch), _entries(mismatch), _summary(mismatch),
+                )
                 persistent_notification.async_create(
                     self._hass,
                     "The thermostat schedule read back after a write differs from what was sent: "
