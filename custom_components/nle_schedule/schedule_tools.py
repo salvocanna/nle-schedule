@@ -1,8 +1,8 @@
-"""Pure helpers for the read-only schedule services.
+"""Pure helpers for the schedule services.
 
 No Home Assistant imports, so these can be tested on their own.
 
-Nothing here sends anything: ``build_put_body`` only produces the exact bytes a
+Nothing here sends anything (writes live in ``writer.py``): ``build_put_body`` only produces the exact bytes a
 schedule PUT would carry, so callers can compare them with what GET returned.
 """
 
@@ -309,6 +309,35 @@ def precision_warnings(before: dict, after: dict) -> list[str]:
                 elif display_temp(x) == display_temp(y):
                     out.append(f"{d}/{k} {field}: {x!r} -> {y!r} (same {display_temp(x):g} °C label, raw value changed)")
     return out
+
+
+def write_problems(current: Any, proposed: Any) -> list[str]:
+    """Reasons a proposed whole schedule must not be written (empty = writable).
+
+    Same day keys as now, every day valid (15-minute steps, no duplicates),
+    and ``schedule_mode`` unchanged (the device ignores a mismatched schedule).
+    """
+    if not isinstance(proposed, dict) or not isinstance(proposed.get("days"), dict):
+        return ["the schedule must be an object with a 'days' object"]
+    problems: list[str] = []
+    days = proposed["days"]
+    if isinstance(current, dict) and isinstance(current.get("days"), dict) and set(days) != set(current["days"]):
+        problems.append(f"day keys {sorted(days)} differ from the current {sorted(current['days'])}")
+    for key, day in days.items():
+        if key not in {str(d) for d in range(7)}:
+            problems.append(f"unknown day key {key!r}")
+        elif not isinstance(day, dict):
+            problems.append(f"day {key} is not an object")
+        else:
+            try:
+                _validate_day(day)
+            except EditError as err:
+                problems.append(f"day {key}: {err}")
+    if isinstance(current, dict) and proposed.get("schedule_mode") != current.get("schedule_mode"):
+        problems.append(
+            f"schedule_mode {proposed.get('schedule_mode')!r} differs from the current {current.get('schedule_mode')!r}"
+        )
+    return problems
 
 
 def touched_paths(before: dict, after: dict) -> set[str]:

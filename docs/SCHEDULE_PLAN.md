@@ -38,15 +38,26 @@ Limits: the 0.5 °C step assumes a °C thermostat. A °F display steps by 1 °F 
    - Prove that GET and the mocked set do not differ when nothing changes: offline tests, then on the live instance.
    - Settle the day numbering and format from real data. Read-only check: today's entries under each numbering against the current target.
 2. **Schedule sensor, calendar and next-change sensor (built, offline-tested).** *High confidence.* A custom week-grid card can follow, shipped as JavaScript inside this integration. Poll `get_schedule` every 5 minutes into a sensor whose state is a short hash and whose attributes hold the schedule. The recorder keeps the history, and agents can see changes made by learning or on the dial.
-3. **Guarded write.** *Medium confidence; design only.* `set_schedule(changes)` would:
-   - fetch, patch only the targeted entries, and write back every other key exactly as read;
-   - keep `schedule_mode` unchanged;
-   - serialize writes, with one writer and none within 15 seconds;
-   - back up before each write;
-   - re-read after the next device wake-up (up to about 5 minutes) and after the next scheduled change;
-   - raise `HomeAssistantError` on any failure or mismatch.
+3. **Guarded write.** *Built and offline-tested (2026-12-14); never run live.* `nle_schedule.set_schedule(write_token)`, in `writer.py`:
+   - off unless the entry's `allow_writes` option is on (default off). The card never calls it;
+   - sends only the body of the latest `preview_set_schedule` call, named by the single-use `write_token` that preview returned (valid 10 minutes). A new preview replaces the token. A preview gets no token if writes are off, if the body fails `write_problems` (day keys, 15-minute times, duplicates, `schedule_mode` changed) or if it has `precision_warnings`;
+   - edits are ops patched onto the raw GET, so every other key goes back exactly as read; `schedule_mode` is checked unchanged;
+   - one write at a time (a lock), and none within 15 seconds of the last;
+   - **lost-update guard:** GETs again right before the PUT and aborts if the schedule differs in any way (strict compare, so 18 vs 18.0 and key order count) from the one the preview was built on;
+   - **backup:** stores that fresh schedule, as the exact JSON text, in HA storage (last 10 per entry, deleted with the entry) and aborts if it can't. `list_backups` lists them; restoring is `preview_set_schedule(restore_backup=id)` then `set_schedule`, so it goes through the same guards;
+   - sends `PUT /thermostat/{id}/schedule` with the previewed bytes and `Content-Type: application/json`;
+   - GETs again and reports `verified`, `differences_from_sent` and `differences_from_before`. A mismatch logs a warning and raises a persistent notification; nothing is rewritten automatically. A failed PUT raises `HomeAssistantError` naming the backup.
+   - Still to do: re-read after the next device wake-up (up to about 5 minutes) and after the next scheduled change. The coordinator's 5-minute poll and the schedule sensor's history cover this today, but nothing compares them with the write automatically.
 
-   Gate: before any real write, PUT the unchanged schedule back exactly as read and confirm nothing changes.
+   Gate: before any real edit, PUT the unchanged schedule back exactly as read (`preview_set_schedule` with no input gives a token for it) and confirm nothing changes. Only the user starts this, by turning on `allow_writes` and approving the call.
+
+   **Assumptions a captured save from NLE's web editor would confirm** (until then they come from reading its client bundle, see NLE_WEB_EDITOR_NOTES.md):
+   - the body is exactly `{"schedule": <whole schedule>}` with nothing else (no device id, no `ver` bump, no timestamp wrapper);
+   - the method is `PUT` on `/thermostat/{id}/schedule` with the API key, and the hosted API stores the schedule verbatim, returning it unchanged on the next GET (our tests' fake API assumes this);
+   - `Content-Type: application/json`, and the answer needs no parsing (we check with a GET instead);
+   - the editor does not touch continuation entries after a delete or move; the device recomputes them;
+   - the editor writes `touched_by: 1`. We stamp edited entries with HA's real UTC offset in `touched_tzo`, where the editor hard-codes US Pacific; the device is not expected to care.
+
 4. **Fixes for the climate integration, sent upstream as PRs to patricktr.** *High confidence on what; scheduling is TBD.*
    - failed writes raise errors;
    - `ConfigEntryNotReady` and reauth at setup;
@@ -58,4 +69,4 @@ Limits: the 0.5 °C step assumes a °C thermostat. A °F display steps by 1 °F 
 
 ## Open decisions (user)
 - Auto-Schedule (learning): turn it off on the device if agents should own the schedule. Otherwise agents stay on phases 1–2 plus overrides.
-- When to run the phase 3 gate (a single real, unchanged-schedule PUT).
+- When to run the phase 3 gate (a single real, unchanged-schedule PUT). Needs: a read-write key in this entry, `allow_writes` on, and approval of the exact preview.

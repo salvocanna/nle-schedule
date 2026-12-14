@@ -1,4 +1,4 @@
-"""NLE Schedule: read-only view of a No Longer Evil thermostat's schedule."""
+"""NLE Schedule: view (and, only when enabled, write) a No Longer Evil thermostat's schedule."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from .api import NLEScheduleClient
 from .const import CARD_FILE, CARD_URL_BASE, CONF_API_KEY, CONF_DAY_ZERO, CONF_FIRST_DAY, DOMAIN, LEGACY_WEEK_START
 from .coordinator import NLEScheduleCoordinator
 from .services import async_register_services
+from .writer import ScheduleWriter, backup_store
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -69,6 +70,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: NLEScheduleConfigEntry) -> bool:
     client = NLEScheduleClient(async_get_clientsession(hass), entry.data[CONF_API_KEY])
     coordinator = NLEScheduleCoordinator(hass, entry, client)
+    coordinator.writer = ScheduleWriter(hass, entry, client, coordinator.device_id)
     # Raises ConfigEntryNotReady (retried) or ConfigEntryAuthFailed (reauth).
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
@@ -80,6 +82,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: NLEScheduleConfigEntry) 
 
 async def async_unload_entry(hass: HomeAssistant, entry: NLEScheduleConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: NLEScheduleConfigEntry) -> None:
+    """Delete this entry's schedule backups with it."""
+    await backup_store(hass, entry.entry_id).async_remove()
 
 
 async def _async_reload(hass: HomeAssistant, entry: NLEScheduleConfigEntry) -> None:

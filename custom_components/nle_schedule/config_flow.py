@@ -1,4 +1,4 @@
-"""Config flow: API key, then device. Options: day mapping and display order."""
+"""Config flow: API key, then device. Options: day mapping, display order, writes (off)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -20,7 +21,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import NLEAuthError, NLEError, NLEScheduleClient
-from .const import CONF_API_KEY, CONF_DAY_ZERO, CONF_DEVICE_ID, CONF_FIRST_DAY, DOMAIN
+from .const import CONF_ALLOW_WRITES, CONF_API_KEY, CONF_DAY_ZERO, CONF_DEVICE_ID, CONF_FIRST_DAY, DOMAIN
 from .schedule_tools import MONDAY, SUNDAY
 
 KEY_SCHEMA = vol.Schema(
@@ -128,6 +129,7 @@ class NLEScheduleOptionsFlow(OptionsFlow):
                     vol.Required(CONF_FIRST_DAY, default=options.get(CONF_FIRST_DAY, MONDAY)): SelectSelector(
                         SelectSelectorConfig(options=[MONDAY, SUNDAY], translation_key=CONF_FIRST_DAY)
                     ),
+                    vol.Required(CONF_ALLOW_WRITES, default=options.get(CONF_ALLOW_WRITES, False)): BooleanSelector(),
                 }
             ),
         )

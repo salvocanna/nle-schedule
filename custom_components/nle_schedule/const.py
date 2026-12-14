@@ -19,6 +19,12 @@ CONF_FIRST_DAY: Final = "first_day"
 # Pre-0.5 option that set both of the above at once (migrated away).
 LEGACY_WEEK_START: Final = "week_start"
 
+# Schedule writes: off unless the user turns this option on.
+CONF_ALLOW_WRITES: Final = "allow_writes"
+WRITE_TOKEN_TTL: Final = timedelta(minutes=10)
+MIN_WRITE_INTERVAL: Final = timedelta(seconds=15)  # the device keeps only the last of two pushes within 15 s
+BACKUPS_KEPT: Final = 10
+
 SCAN_INTERVAL: Final = timedelta(minutes=5)
 
 # The bundled Lovelace card, served by the integration itself (no resource/YAML step).

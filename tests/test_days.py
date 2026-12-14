@@ -108,4 +108,4 @@ async def test_options_flow_sets_both(hass, setup):
         result["flow_id"], {"day_zero": "monday", "first_day": "sunday"}
     )
     await hass.async_block_till_done()
-    assert dict(entry.options) == {"day_zero": "monday", "first_day": "sunday"}
+    assert dict(entry.options) == {"day_zero": "monday", "first_day": "sunday", "allow_writes": False}

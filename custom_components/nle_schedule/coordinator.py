@@ -44,6 +44,7 @@ class NLEScheduleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client = client
         self.device_id: str = entry.data[CONF_DEVICE_ID]
         self._auth_failures = 0
+        self.writer: Any = None  # writer.ScheduleWriter, set at setup
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:

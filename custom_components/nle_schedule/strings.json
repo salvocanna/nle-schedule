@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "NLE API key",
-        "description": "Key for the hosted No Longer Evil API. A read-only key is enough; this integration never writes.",
+        "description": "Key for the hosted No Longer Evil API. A read-only key is enough unless you later turn on schedule writes in the options.",
         "data": {
           "api_key": "API key"
         }
@@ -38,11 +38,13 @@
         "title": "Schedule options",
         "data": {
           "day_zero": "Day \"0\" in the API's schedule is",
-          "first_day": "First day of the week on screen"
+          "first_day": "First day of the week on screen",
+          "allow_writes": "Allow schedule writes"
         },
         "data_description": {
           "day_zero": "A fact about NLE's data, not a preference: it decides which weekday each schedule day is read and written as. Live data shows Monday; change it only if the thermostat proves otherwise.",
-          "first_day": "Display order only. Never changes which day a schedule entry is read from or written to."
+          "first_day": "Display order only. Never changes which day a schedule entry is read from or written to.",
+          "allow_writes": "Off by default. When on, set_schedule can send a schedule that preview_set_schedule produced and a person reviewed. Needs a read-write key. Every write re-reads the schedule first, aborts if it changed, and keeps a backup."
         }
       }
     }
@@ -78,7 +80,7 @@
     },
     "preview_set_schedule": {
       "name": "Preview schedule write",
-      "description": "Show the exact body a schedule write would send and how it differs from the current schedule. Sends nothing.",
+      "description": "Show the exact body a schedule write would send and how it differs from the current schedule. Sends nothing. When writes are enabled and every check passes, it also returns a single-use write_token for exactly this body.",
       "fields": {
         "config_entry_id": {
           "name": "Thermostat",
@@ -95,6 +97,34 @@
         "base_sha256": {
           "name": "Base hash",
           "description": "sha256 of the schedule the changes were made against. If the device's schedule differs, nothing is applied and stale is returned."
+        },
+        "restore_backup": {
+          "name": "Restore backup",
+          "description": "Id of a stored backup (from list_backups) to preview restoring. Not with schedule or changes."
+        }
+      }
+    },
+    "list_backups": {
+      "name": "List schedule backups",
+      "description": "List the schedule backups stored before each write (newest first). Read-only.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Thermostat",
+          "description": "Optional when only one is set up."
+        }
+      }
+    },
+    "set_schedule": {
+      "name": "Write schedule",
+      "description": "WRITES the thermostat's weekly schedule. Off unless 'Allow schedule writes' is on in the integration's options. Sends only the body of the latest preview_set_schedule call, named by its write_token, and only once. Call it only after a person has reviewed that preview's diff and approved this write. It re-reads the schedule first and refuses if it changed, keeps a backup, then re-reads and reports the result.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Thermostat",
+          "description": "Optional when only one is set up."
+        },
+        "write_token": {
+          "name": "Write token",
+          "description": "The write_token returned by the latest preview_set_schedule call. Nothing else is accepted."
         }
       }
     }

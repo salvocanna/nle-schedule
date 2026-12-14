@@ -20,7 +20,29 @@ preview_set_schedule:
       required: false
       selector:
         object:
+    restore_backup:
+      required: false
+      selector:
+        text:
     base_sha256:
       required: false
+      selector:
+        text:
+list_backups:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: nle_schedule
+set_schedule:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: nle_schedule
+    write_token:
+      required: true
       selector:
         text:

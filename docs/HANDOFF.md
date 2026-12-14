@@ -11,20 +11,20 @@ Repo: https://github.com/salvocanna/nle-schedule (public). Release `v0.1.0` = `7
 
 ## Status (2026-12-08 22:50 UTC)
 - Installed via HACS (v0.1.0), HA restarted, the config entry loaded. The separate climate integration was left untouched.
-- The integration is GET-only whatever the key's scope, so nothing can write. Phase 3 must add its own barrier: be deliberate.
+- The integration was GET-only here. Since branch `write-readiness` (2026-12-14) a guarded `set_schedule` exists, off by default; see SCHEDULE_PLAN.md → Phase 3.
 - Entities: `sensor.<name>_thermostat_schedule_{schedule,scheduled_target,next_schedule_change}`, `calendar.<name>_thermostat_schedule_schedule`.
 - Steps 3–6 are done (see "Verified live"). Next: step 7.
 
 ## Hard rules
 - Never read, print or log any NLE API key. Keys live only in config entries.
-- This integration is GET-only (`api.py` has no write method). Writing is plan phase 3 and is gated.
+- Writing is plan phase 3: only `writer.py` calls `api.put_schedule`, behind the `allow_writes` option (off), a preview token, a re-read and a backup.
 - The user's approval is needed for: Marketplace changes, HA restarts, and any schedule write.
 - Leave the separate climate integration (the one that provides the `climate.*` thermostat entity) alone.
 
 ## What exists
 `custom_components/nle_schedule/`:
 - **api.py**: GET-only client. Fixed host `https://nolongerevil.com/api/v1`. The device ID is URL-quoted. Errors map to 401 → auth, 429, connection failure, other.
-- **config_flow.py**: the user enters a key, it is validated with `GET /devices`, and a single device is picked automatically. unique_id is the device ID, never derived from the key. Reauth is supported. Options: `week_start` (monday or sunday).
+- **config_flow.py**: the user enters a key, it is validated with `GET /devices`, and a single device is picked automatically. unique_id is the device ID, never derived from the key. Reauth is supported. Options: `day_zero` and `first_day` (were one `week_start` before 1.2), `allow_writes` (off).
 - **coordinator.py**: GETs the schedule every 5 minutes. 401 → reauth; other errors → `UpdateFailed`, or setup retry at startup.
 - **sensor.py**: three sensors:
   - Schedule: state is a 12-character hash; attributes are `ver`, `name`, `schedule_mode`, `days` and `week_start`.
