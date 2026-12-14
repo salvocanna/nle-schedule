@@ -274,6 +274,43 @@ def apply_edits(schedule: dict, ops: list[dict], touch: dict) -> dict:
     return schedule
 
 
+TEMP_FIELDS = ("temp", "temp-min", "temp-max")
+
+
+def precision_warnings(before: dict, after: dict) -> list[str]:
+    """Temperature changes that look like accidents, not edits.
+
+    For whole-schedule input, where nothing says which entries the caller
+    meant to change. Flags a temperature whose value is equal but whose JSON
+    type changed (18 vs 18.0), and one whose raw value changed while its
+    0.5 °C label stayed the same (a request rebuilt from displayed labels).
+    Either would silently rewrite an entry on the device.
+    """
+    out: list[str] = []
+    days_a, days_b = before.get("days") or {}, after.get("days") or {}
+    if not isinstance(days_a, dict) or not isinstance(days_b, dict):
+        return out
+    for d in sorted(set(days_a) & set(days_b), key=str):
+        a_day, b_day = days_a[d], days_b[d]
+        if not isinstance(a_day, dict) or not isinstance(b_day, dict):
+            continue
+        for k in sorted(set(a_day) & set(b_day), key=str):
+            a, b = a_day[k], b_day[k]
+            if not isinstance(a, dict) or not isinstance(b, dict):
+                continue
+            for field in TEMP_FIELDS:
+                x, y = a.get(field), b.get(field)
+                if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (x, y)):
+                    continue
+                if not strict_diff(x, y):
+                    continue
+                if x == y:
+                    out.append(f"{d}/{k} {field}: {x!r} -> {y!r} (same value, JSON type changed)")
+                elif display_temp(x) == display_temp(y):
+                    out.append(f"{d}/{k} {field}: {x!r} -> {y!r} (same {display_temp(x):g} °C label, raw value changed)")
+    return out
+
+
 def touched_paths(before: dict, after: dict) -> set[str]:
     """`day/key` of every entry that differs (added, removed or changed)."""
     out: set[str] = set()

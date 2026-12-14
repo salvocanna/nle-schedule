@@ -1,6 +1,8 @@
 # Open questions (to work through before phase 3 writes)
 
 ## Q1. Temperature precision: display vs write (raised 2026-12-08)
+**Decided 2026-12-14:** see SCHEDULE_PLAN.md → Decision: temperature precision. Scenarios encoded in `tests/test_precision.py`.
+
 Context:
 - Stored setpoints are raw floats (e.g. 18.89972, 21.83307), some made with the dial.
 - Labels round to 0.5 °C (half-to-even, matches the device).

@@ -24,7 +24,7 @@ from homeassistant.util import dt as dt_util
 from .api import NLEError
 from .const import DOMAIN
 from .coordinator import NLEScheduleCoordinator
-from .schedule_tools import EditError, apply_edits, preview_roundtrip, sha256_json, touched_paths
+from .schedule_tools import EditError, apply_edits, precision_warnings, preview_roundtrip, sha256_json, touched_paths
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -117,6 +117,8 @@ async def _preview_set_schedule(call: ServiceCall) -> ServiceResponse:
     result = preview_roundtrip(current, proposed)
     path = f"/thermostat/{coordinator.device_id}/schedule"
     changed = sorted(touched_paths(current, proposed)) if isinstance(proposed, dict) and "days" in proposed else []
+    # Edit ops name the entries they change; a whole schedule doesn't, so check it for accidental rewrites.
+    warnings = precision_warnings(current, proposed) if changes is None and isinstance(proposed, dict) else []
     _LOGGER.info(
         "Schedule preview (NOT sent): PUT %s, %d bytes, sha256 %s, %d entr%s changed: %s",
         path,
@@ -130,6 +132,7 @@ async def _preview_set_schedule(call: ServiceCall) -> ServiceResponse:
         **base,
         "stale": False,
         "changed_entries": changed,
+        "precision_warnings": warnings,
         "would_send": {"method": "PUT", "path": path, "body": result.pop("would_send_body")},
         **result,
     }
