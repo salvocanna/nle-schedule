@@ -45,7 +45,7 @@ def _state(hass, entity_id):
 
 
 async def test_entities(hass, entry):
-    sched = _state(hass, "sensor.thermostat_schedule_schedule")
+    sched = _state(hass, "sensor.thermostat_schedule_schedule_version")
     assert sched.attributes["days"] == SCHEDULE["days"]
     assert sched.attributes["schedule_mode"] == "HEAT"
     target = _state(hass, "sensor.thermostat_schedule_scheduled_target")
@@ -139,7 +139,7 @@ async def test_transient_401_keeps_polling_and_reauths_only_when_persistent(hass
 
     from custom_components.nle_schedule.const import SCAN_INTERVAL
 
-    sensor = "sensor.thermostat_schedule_schedule"
+    sensor = "sensor.thermostat_schedule_schedule_version"
     reauths = lambda: [f for f in hass.config_entries.flow.async_progress() if f["context"]["source"] == "reauth"]
 
     async def poll(status):

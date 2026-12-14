@@ -143,7 +143,7 @@ async def test_write_sends_exactly_the_previewed_body(hass, enabled, api, caplog
     assert r["changed_entries"] == ["0/10"]
     assert r["differences_from_before"] and all(d.startswith("$.days.0.10.") for d in r["differences_from_before"])
     assert r["before_sha256"] == sha256_json(RAW) and r["after_sha256"] == preview["would_send_sha256"]
-    assert hass.states.get("sensor.thermostat_schedule_schedule").attributes["sha256"] == r["after_sha256"]
+    assert hass.states.get("sensor.thermostat_schedule_schedule_version").attributes["sha256"] == r["after_sha256"]
     assert FAKE_KEY not in caplog.text and FAKE_KEY not in json.dumps(r) and FAKE_KEY not in json.dumps(preview)
 
 

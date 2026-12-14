@@ -7,7 +7,7 @@ It sits alongside the climate integration (for example [patricktr/NoLongerEvil-H
 ## What you get
 - **Calendar** `calendar.<name>_schedule_schedule`: one event per scheduled setpoint period.
 - **Sensors**:
-  - Schedule: state is a short hash, attributes are the full schedule, and the recorder keeps every change.
+  - Schedule version (`sensor.<name>_schedule_schedule_version`; installs from before 0.4.0b3 keep `sensor.<name>_schedule_schedule`): state is a short hash, attributes are the full schedule, and the recorder keeps every change.
   - Scheduled target: what the schedule asks for right now.
   - Next schedule change: when the next setpoint starts, and its temperature.
 - **Services** (read-only unless noted):
@@ -18,7 +18,7 @@ It sits alongside the climate integration (for example [patricktr/NoLongerEvil-H
 - **Card** `custom:nle-schedule-card`: bundled and loaded automatically, with no resource to add. Shows the now/next line, an override badge, and the next 7 days starting today. Admins get an editor (list, plus a draggable timeline) with undo, copy day and review. **Review only previews: nothing is written to the thermostat in this version.**
   ```yaml
   type: custom:nle-schedule-card
-  entity: sensor.thermostat_schedule_schedule
+  entity: sensor.thermostat_schedule_schedule_version
   climate_entity: climate.thermostat   # optional: enables the override badge
   ```
 

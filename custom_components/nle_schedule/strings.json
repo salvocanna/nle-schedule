@@ -52,7 +52,7 @@
   "entity": {
     "sensor": {
       "schedule": {
-        "name": "Schedule"
+        "name": "Schedule version"
       },
       "scheduled_target": {
         "name": "Scheduled target"

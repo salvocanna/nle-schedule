@@ -107,7 +107,7 @@ async def test_schedule_and_changes_are_exclusive(hass, entry):
 
 
 async def test_schedule_sensor_exposes_entry_and_hash(hass, entry):
-    state = hass.states.get("sensor.thermostat_schedule_schedule")
+    state = hass.states.get("sensor.thermostat_schedule_schedule_version")
     assert state.attributes["config_entry_id"] == entry.entry_id
     assert state.attributes["sha256"] == sha256_json(RAW)
 

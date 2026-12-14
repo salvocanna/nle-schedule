@@ -17,7 +17,7 @@ from custom_components.nle_schedule.schedule_tools import day_key_names, display
 from .common import DEVICE_ID, FAKE_KEY, mock_api, non_get_calls
 
 TARGET = "sensor.thermostat_schedule_scheduled_target"
-SCHEDULE_SENSOR = "sensor.thermostat_schedule_schedule"
+SCHEDULE_SENSOR = "sensor.thermostat_schedule_schedule_version"
 
 
 @pytest.fixture

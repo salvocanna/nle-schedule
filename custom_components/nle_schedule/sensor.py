@@ -41,7 +41,7 @@ class _Base(CoordinatorEntity[NLEScheduleCoordinator], SensorEntity):
             identifiers={(DOMAIN, coordinator.device_id)},
             name=f"{coordinator.config_entry.title} schedule",
             manufacturer="No Longer Evil",
-            model="Schedule (read-only)",
+            model="Weekly schedule",
         )
 
     def _now_and_next(self) -> tuple[Period | None, Period | None]:
