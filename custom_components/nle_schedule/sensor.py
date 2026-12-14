@@ -13,9 +13,9 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_WEEK_START, DOMAIN
+from .const import DOMAIN
 from .coordinator import NLEScheduleCoordinator
-from .schedule_tools import WEEK_START_MONDAY, display_temp, sha256_json
+from .schedule_tools import day_key_names, display_order, display_temp, sha256_json
 from .timeline import Period, periods
 
 
@@ -46,9 +46,8 @@ class _Base(CoordinatorEntity[NLEScheduleCoordinator], SensorEntity):
 
     def _now_and_next(self) -> tuple[Period | None, Period | None]:
         now = dt_util.now()
-        week_start = self.coordinator.config_entry.options.get(CONF_WEEK_START, WEEK_START_MONDAY)
         items = periods(
-            self.coordinator.schedule, week_start, now, now + timedelta(days=8), dt_util.get_default_time_zone()
+            self.coordinator.schedule, self.coordinator.day_zero, now, now + timedelta(days=8), dt_util.get_default_time_zone()
         )
         current = next((p for p in items if p.start <= now < p.end), None)
         upcoming = next((p for p in items if p.start > now), None)
@@ -79,7 +78,9 @@ class ScheduleSensor(_Base):
             "name": schedule.get("name"),
             "schedule_mode": schedule.get("schedule_mode"),
             "days": schedule.get("days"),
-            "week_start": self.coordinator.config_entry.options.get(CONF_WEEK_START, WEEK_START_MONDAY),
+            # Which weekday each API day key is (a fact), and the on-screen order (a preference).
+            "day_keys": day_key_names(self.coordinator.day_zero),
+            "display_order": display_order(self.coordinator.day_zero, self.coordinator.first_day),
             # For the card: which entry to preview against, and the full hash for stale checks.
             "config_entry_id": self.coordinator.config_entry.entry_id,
             "sha256": sha256_json(schedule) if schedule else None,

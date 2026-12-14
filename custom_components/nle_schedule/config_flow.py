@@ -1,4 +1,4 @@
-"""Config flow: API key, then device. Options: week start."""
+"""Config flow: API key, then device. Options: day mapping and display order."""
 
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import NLEAuthError, NLEError, NLEScheduleClient
-from .const import CONF_API_KEY, CONF_DEVICE_ID, CONF_WEEK_START, DOMAIN
-from .schedule_tools import WEEK_START_MONDAY, WEEK_START_SUNDAY
+from .const import CONF_API_KEY, CONF_DAY_ZERO, CONF_DEVICE_ID, CONF_FIRST_DAY, DOMAIN
+from .schedule_tools import MONDAY, SUNDAY
 
 KEY_SCHEMA = vol.Schema(
     {vol.Required(CONF_API_KEY): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))}
@@ -43,6 +43,8 @@ async def _list_devices(hass, api_key: str) -> tuple[list[dict[str, Any]] | None
 
 class NLEScheduleConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    # 1.2: the single week_start option became day_zero (API fact) + first_day (display).
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         self._api_key: str | None = None
@@ -115,14 +117,17 @@ class NLEScheduleOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        current = self.config_entry.options.get(CONF_WEEK_START, WEEK_START_MONDAY)
+        options = self.config_entry.options
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_WEEK_START, default=current): SelectSelector(
-                        SelectSelectorConfig(options=[WEEK_START_MONDAY, WEEK_START_SUNDAY])
-                    )
+                    vol.Required(CONF_DAY_ZERO, default=options.get(CONF_DAY_ZERO, MONDAY)): SelectSelector(
+                        SelectSelectorConfig(options=[MONDAY, SUNDAY], translation_key=CONF_DAY_ZERO)
+                    ),
+                    vol.Required(CONF_FIRST_DAY, default=options.get(CONF_FIRST_DAY, MONDAY)): SelectSelector(
+                        SelectSelectorConfig(options=[MONDAY, SUNDAY], translation_key=CONF_FIRST_DAY)
+                    ),
                 }
             ),
         )

@@ -91,19 +91,33 @@ def preview_roundtrip(current: Any, proposed: Any) -> dict[str, Any]:
 # for RANGE). "continuation" entries are filler the device adds at 00:00 to
 # carry the previous day's setpoint over midnight, so they start no new period.
 #
-# Which weekday "0" means is disputed in NLE's docs (Sunday vs Monday), so it
-# is a parameter here and an option in the integration.
+# Which weekday "0" means (``day_zero``) is a fact about the API's data. NLE's
+# docs disagree, live data says Monday, so Monday is the default. It is kept
+# apart from the display order (first day of the week on screen), which never
+# changes a day key.
 
-WEEK_START_MONDAY = "monday"
-WEEK_START_SUNDAY = "sunday"
+MONDAY = "monday"
+SUNDAY = "sunday"
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 SECONDS_PER_DAY = 86400
 
 
-def day_key_for_weekday(weekday: int, week_start: str) -> str:
+def day_key_for_weekday(weekday: int, day_zero: str) -> str:
     """Map Python's weekday (Monday=0) to the schedule's day key."""
-    if week_start == WEEK_START_SUNDAY:
+    if day_zero == SUNDAY:
         return str((weekday + 1) % 7)
     return str(weekday)
+
+
+def day_key_names(day_zero: str) -> dict[str, str]:
+    """``{"0": "monday", ...}``: which weekday each API day key holds."""
+    return {day_key_for_weekday(w, day_zero): WEEKDAYS[w] for w in range(7)}
+
+
+def display_order(day_zero: str, first_day: str) -> list[str]:
+    """Day keys in on-screen order. ``first_day`` reorders; it never remaps."""
+    start = WEEKDAYS.index(first_day) if first_day in WEEKDAYS else 0
+    return [day_key_for_weekday((start + i) % 7, day_zero) for i in range(7)]
 
 
 def _entries(day: Any) -> list[dict[str, Any]]:
@@ -114,7 +128,7 @@ def _entries(day: Any) -> list[dict[str, Any]]:
     return []
 
 
-def weekly_setpoints(schedule: dict[str, Any], week_start: str) -> list[dict[str, Any]]:
+def weekly_setpoints(schedule: dict[str, Any], day_zero: str) -> list[dict[str, Any]]:
     """Return the real setpoints as offsets from Monday 00:00, sorted.
 
     Each item: ``offset`` (seconds from Monday 00:00), ``type``, ``temp``,
@@ -123,7 +137,7 @@ def weekly_setpoints(schedule: dict[str, Any], week_start: str) -> list[dict[str
     days = schedule.get("days") or {}
     points: list[dict[str, Any]] = []
     for weekday in range(7):
-        for entry in _entries(days.get(day_key_for_weekday(weekday, week_start))):
+        for entry in _entries(days.get(day_key_for_weekday(weekday, day_zero))):
             if entry.get("entry_type") == "continuation":
                 continue
             points.append(

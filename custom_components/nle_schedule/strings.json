@@ -37,10 +37,12 @@
       "init": {
         "title": "Schedule options",
         "data": {
-          "week_start": "Day \"0\" in the schedule is"
+          "day_zero": "Day \"0\" in the API's schedule is",
+          "first_day": "First day of the week on screen"
         },
         "data_description": {
-          "week_start": "NLE's docs disagree. Check it against the thermostat before relying on the calendar."
+          "day_zero": "A fact about NLE's data, not a preference: it decides which weekday each schedule day is read and written as. Live data shows Monday; change it only if the thermostat proves otherwise.",
+          "first_day": "Display order only. Never changes which day a schedule entry is read from or written to."
         }
       }
     }
@@ -94,6 +96,20 @@
           "name": "Base hash",
           "description": "sha256 of the schedule the changes were made against. If the device's schedule differs, nothing is applied and stale is returned."
         }
+      }
+    }
+  },
+  "selector": {
+    "day_zero": {
+      "options": {
+        "monday": "Monday",
+        "sunday": "Sunday"
+      }
+    },
+    "first_day": {
+      "options": {
+        "monday": "Monday",
+        "sunday": "Sunday"
       }
     }
   }

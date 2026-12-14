@@ -57,8 +57,8 @@ async def test_entities(hass, entry):
     assert cal.attributes["message"] == "21 °C"
 
 
-async def test_week_start_option_moves_days(hass, entry):
-    hass.config_entries.async_update_entry(entry, options={"week_start": "sunday"})
+async def test_day_zero_option_moves_days(hass, entry):
+    hass.config_entries.async_update_entry(entry, options={"day_zero": "sunday"})
     await hass.async_block_till_done()
     # "0" is now Sunday, so Monday reads day "1": 06:30 20.0 is current.
     assert float(_state(hass, "sensor.thermostat_schedule_scheduled_target").state) == 20.0

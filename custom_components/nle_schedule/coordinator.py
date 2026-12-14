@@ -18,7 +18,8 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import NLEAuthError, NLEError, NLEScheduleClient
-from .const import CONF_DEVICE_ID, DOMAIN, SCAN_INTERVAL
+from .const import CONF_DAY_ZERO, CONF_DEVICE_ID, CONF_FIRST_DAY, DOMAIN, SCAN_INTERVAL
+from .schedule_tools import MONDAY
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,6 +68,16 @@ class NLEScheduleCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for flow in self.config_entry.async_get_active_flows(self.hass, {SOURCE_REAUTH}):
             _LOGGER.info("NLE accepted the API key again; withdrawing the re-authentication request")
             self.hass.config_entries.flow.async_abort(flow["flow_id"])
+
+    @property
+    def day_zero(self) -> str:
+        """Weekday of the API's day key "0" (a fact; default Monday)."""
+        return self.config_entry.options.get(CONF_DAY_ZERO, MONDAY)
+
+    @property
+    def first_day(self) -> str:
+        """First day of the week on screen (display order only)."""
+        return self.config_entry.options.get(CONF_FIRST_DAY, MONDAY)
 
     @property
     def schedule(self) -> dict[str, Any] | None:

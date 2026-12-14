@@ -11,9 +11,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_WEEK_START, DOMAIN
+from .const import DOMAIN
 from .coordinator import NLEScheduleCoordinator
-from .schedule_tools import WEEK_START_MONDAY
 from .timeline import Period, periods
 
 
@@ -41,8 +40,7 @@ class ScheduleCalendar(CoordinatorEntity[NLEScheduleCoordinator], CalendarEntity
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, coordinator.device_id)})
 
     def _periods(self, start: datetime, end: datetime) -> list[Period]:
-        week_start = self.coordinator.config_entry.options.get(CONF_WEEK_START, WEEK_START_MONDAY)
-        return periods(self.coordinator.schedule, week_start, start, end, dt_util.get_default_time_zone())
+        return periods(self.coordinator.schedule, self.coordinator.day_zero, start, end, dt_util.get_default_time_zone())
 
     @property
     def event(self) -> CalendarEvent | None:

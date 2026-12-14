@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
@@ -13,9 +14,11 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from .api import NLEScheduleClient
-from .const import CARD_FILE, CARD_URL_BASE, CONF_API_KEY, DOMAIN
+from .const import CARD_FILE, CARD_URL_BASE, CONF_API_KEY, CONF_DAY_ZERO, CONF_FIRST_DAY, DOMAIN, LEGACY_WEEK_START
 from .coordinator import NLEScheduleCoordinator
 from .services import async_register_services
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -42,6 +45,25 @@ async def _async_register_card(hass: HomeAssistant) -> None:
 
     version = (await async_get_integration(hass, DOMAIN)).version
     add_extra_js_url(hass, f"{CARD_URL_BASE}/{CARD_FILE}?v={version}")
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """1.1 -> 1.2: split ``week_start`` into ``day_zero`` and ``first_day``.
+
+    The old option set both what day key "0" means and the display order, so
+    both new options take its value: the entry behaves exactly as before.
+    """
+    if entry.version > 1:
+        return False
+    if entry.minor_version < 2:
+        options = dict(entry.options)
+        legacy = options.pop(LEGACY_WEEK_START, None)
+        if legacy is not None:
+            options.setdefault(CONF_DAY_ZERO, legacy)
+            options.setdefault(CONF_FIRST_DAY, legacy)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
+        _LOGGER.debug("Migrated config entry to 1.2 (week_start=%s)", legacy)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: NLEScheduleConfigEntry) -> bool:

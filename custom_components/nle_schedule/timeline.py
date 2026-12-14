@@ -27,7 +27,7 @@ def _at(monday: date, offset: int, tz: tzinfo) -> datetime:
 
 def periods(
     schedule: dict[str, Any] | None,
-    week_start: str,
+    day_zero: str,
     start: datetime,
     end: datetime,
     tz: tzinfo,
@@ -35,7 +35,7 @@ def periods(
     """Periods overlapping [start, end). Each runs until the next setpoint."""
     if not schedule:
         return []
-    points = weekly_setpoints(schedule, week_start)
+    points = weekly_setpoints(schedule, day_zero)
     if not points:
         return []
     local_start = start.astimezone(tz)
